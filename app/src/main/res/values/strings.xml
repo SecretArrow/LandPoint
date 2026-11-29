@@ -288,6 +288,15 @@
     <string name="corner_dialog_title_edit">Corner %1$d</string>
     <string name="corner_dialog_title_insert">New corner %1$d</string>
     <string name="boundary_self_crossing">Sides %1$d and %2$d cross each other, so the outline is not a single enclosed shape and the area below is not the ground it covers. Usually one corner is out of sequence — move it earlier or later.</string>
+    <!-- The editor's overlap warning: another live parcel's boundary crosses this one.
+         Each line under the title is the neighbour's name and, when the geometry can
+         state it, how much ground the two shapes share. -->
+    <plurals name="boundary_overlap_title">
+        <item quantity="one">Overlaps another parcel</item>
+        <item quantity="other">Overlaps %1$d parcels</item>
+    </plurals>
+    <string name="boundary_overlap_parcel">%1$s · %2$s m²</string>
+    <string name="boundary_overlap_dismiss">Dismiss</string>
     <string name="boundary_from_neighbour">Take corners from a neighbour</string>
     <string name="corner_dialog_title_bearing">Corner %1$d, measured from corner %2$d</string>
     <string name="corner_dialog_bearing">Bearing (° from north)</string>

@@ -30,15 +30,20 @@ import com.landpoint.app.util.BoundaryEdits
 import com.landpoint.app.util.GeoPoint
 import com.landpoint.app.util.GeoUtils
 import com.landpoint.app.util.MarkSource
+import com.landpoint.app.util.ParcelOutline
+import com.landpoint.app.util.ParcelOverlapHit
 import com.landpoint.app.util.PendingMark
 import com.landpoint.app.util.Placement
 import com.landpoint.app.util.PolygonMath
+import com.landpoint.app.util.PolygonOverlap
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -182,6 +187,22 @@ data class LandEditUiState(
      */
     val neighbours: List<NeighbourLand> = emptyList(),
     val isLoadingNeighbours: Boolean = false,
+    /**
+     * Stored parcels whose boundary crosses the one on this form, with the
+     * shared area where the geometry can state one.
+     *
+     * Recomputed every time the boundary changes, against the parcels loaded
+     * for [refreshOverlaps]. Binned parcels never appear here — they are not
+     * loaded at all — and neither does this land itself.
+     */
+    val overlaps: List<ParcelOverlapHit> = emptyList(),
+    /**
+     * Whether the user has dismissed the overlap card for the current set of
+     * overlapping parcels. Reset when a *different* parcel starts crossing,
+     * so a warning the user waved away cannot resurface unchanged, but a new
+     * neighbour the boundary just ran into is announced all the same.
+     */
+    val overlapWarningDismissed: Boolean = false,
     /** True while a walk-around measurement is recording. */
     val isWalking: Boolean = false,
     val walkedM: Double = 0.0,
@@ -320,6 +341,17 @@ class LandEditViewModel(
     private var cornerHintDone: Boolean = false
 
     /**
+     * The stored polygons the overlap check runs against, read once when the
+     * boundary first closes and kept for the session. Empty until then, so a
+     * form that never gains a boundary never reads the parcel table for one.
+     */
+    private var overlapCandidates: List<ParcelOutline> = emptyList()
+    private var overlapCandidatesLoaded: Boolean = false
+
+    /** The parcel ids behind the current [LandEditUiState.overlaps], to notice when the cast changes. */
+    private var lastOverlapIds: Set<String> = emptySet()
+
+    /**
      * The last single corner removed from the draft, kept just long enough to undo.
      *
      * Holds the corner's original index alongside the corner itself, because the
@@ -383,7 +415,63 @@ class LandEditViewModel(
                 _uiState.update { it.copy(owners = owners) }
             }
         }
+        // The overlap warning follows the boundary, wherever the change came
+        // from: a corner typed, a mark committed on the map, a walk recording,
+        // or the saved ring arriving on load. One collector rather than a
+        // recomputation bolted onto each of those paths — which is also how
+        // the warning keeps up with a boundary edited by code added after it.
+        viewModelScope.launch {
+            _uiState.map { it.boundary }
+                .distinctUntilChanged()
+                .collect { boundary -> refreshOverlaps(boundary) }
+        }
         if (landId != null) load(landId) else captureLocation()
+    }
+
+    /**
+     * Checks the ring on the form against every stored polygon, for the card
+     * in the boundary section.
+     *
+     * The candidate list is read from the database once, the first time this
+     * ring is large enough to enclose anything, and kept for the session: it
+     * is every land in the database, and re-reading it on each corner of a
+     * walked boundary would query the parcel table hundreds of times to catch
+     * a change another editor cannot make while this one is open. What the
+     * candidates cost in staleness they gain in silence — an empty database
+     * never runs the geometry at all.
+     */
+    private suspend fun refreshOverlaps(boundary: List<GeoPoint>) {
+        if (boundary.size < 3) {
+            lastOverlapIds = emptySet()
+            _uiState.update { current ->
+                if (current.overlaps.isEmpty() && !current.overlapWarningDismissed) {
+                    current
+                } else {
+                    current.copy(overlaps = emptyList(), overlapWarningDismissed = false)
+                }
+            }
+            return
+        }
+        if (!overlapCandidatesLoaded) {
+            overlapCandidatesLoaded = true
+            overlapCandidates = repository.polygonOutlines(excludeId = _uiState.value.id)
+        }
+        val hits = PolygonOverlap.findOverlaps(boundary, overlapCandidates)
+        val ids = hits.map { it.id }.toSet()
+        _uiState.update { current ->
+            current.copy(
+                overlaps = hits,
+                // A changed cast re-opens the warning: the dismissal belonged
+                // to the parcels named then, not to this boundary.
+                overlapWarningDismissed = if (ids == lastOverlapIds) current.overlapWarningDismissed else false
+            )
+        }
+        lastOverlapIds = ids
+    }
+
+    /** Hides the overlap card until a different parcel starts crossing the boundary. */
+    fun dismissOverlapWarning() {
+        _uiState.update { it.copy(overlapWarningDismissed = true) }
     }
 
     private fun load(id: String) {

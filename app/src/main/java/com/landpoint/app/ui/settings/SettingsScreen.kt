@@ -136,6 +136,10 @@ fun SettingsScreen(
         ActivityResultContracts.CreateDocument("application/vnd.google-earth.kml+xml")
     ) { uri -> uri?.let(viewModel::exportKml) }
 
+    val exportKmz = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/vnd.google-earth.kmz")
+    ) { uri -> uri?.let(viewModel::exportKmz) }
+
     val importJson = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let(viewModel::importJson) }
@@ -347,6 +351,12 @@ fun SettingsScreen(
                     enabled = !state.isBusy
                 ) {
                     exportKml.launch("landpoint-locations.kml")
+                }
+                ActionRow(
+                    stringResource(R.string.settings_export_kmz),
+                    enabled = !state.isBusy
+                ) {
+                    exportKmz.launch("landpoint-locations.kmz")
                 }
             }
 

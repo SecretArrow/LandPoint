@@ -292,6 +292,16 @@ class SettingsViewModel(
         }
     }
 
+    fun exportKmz(uri: Uri) = runTask {
+        val lands = repository.getAllLands()
+        val result = importExport.exportKmz(uri, lands)
+        if (result.isFailure) {
+            strings.get(R.string.msg_geo_export_failed, result.error ?: "")
+        } else {
+            strings.plural(R.plurals.msg_exported, result.count)
+        }
+    }
+
     fun exportPdfReport(uri: Uri) = runTask {
         val lands = repository.getAllLands()
         val dms = uiState.value.coordFormat == SettingsRepository.CoordFormat.DMS

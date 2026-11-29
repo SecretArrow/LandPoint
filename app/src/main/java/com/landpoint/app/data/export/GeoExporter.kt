@@ -7,11 +7,13 @@ import java.util.Locale
 import java.util.TimeZone
 
 /**
- * Builds GPX 1.1 and KML 2.2 documents from stored lands.
+ * Builds the GPX 1.1 document from stored lands. The KML 2.2 twin lives in
+ * [KmlExporter], which shares this file's conventions: pure string building, dot
+ * decimals, escaped XML.
  *
  * Pure string building with no Android dependency, so the output format is unit
- * testable — which matters more here than elsewhere, because these two files are
- * read by other people's software and a malformed tag is silent until someone
+ * testable — which matters more here than elsewhere, because the file is read
+ * by other people's software and a malformed tag is silent until someone
  * else's importer rejects it.
  *
  * Coordinates go through [num], never `String.format`: the app ships an
@@ -20,7 +22,7 @@ import java.util.TimeZone
  */
 object GeoExporter {
 
-    /** Both formats want ISO 8601 in UTC regardless of where the device is. */
+    /** ISO 8601 in UTC regardless of where the device is. */
     private fun isoUtc(millis: Long): String {
         val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
         format.timeZone = TimeZone.getTimeZone("UTC")
@@ -43,7 +45,7 @@ object GeoExporter {
         }
     }
 
-    /** The description block shared by both formats, disclaimer included. */
+    /** The description block carried by a waypoint, disclaimer included. */
     private fun describe(land: Land, disclaimer: String): String {
         val parts = buildList {
             land.description.takeIf { it.isNotBlank() }?.let { add(it) }
@@ -93,53 +95,5 @@ object GeoExporter {
         }
 
         append("</gpx>\n")
-    }
-
-    fun toKml(lands: List<Land>, disclaimer: String): String = buildString {
-        append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
-        append("<kml xmlns=\"http://www.opengis.net/kml/2.2\">\n")
-        append("  <Document>\n")
-        append("    <name>LandPoint</name>\n")
-        append("    <description>").append(esc(disclaimer)).append("</description>\n")
-        append("    <Style id=\"landpoint-boundary\">\n")
-        append("      <LineStyle><color>ff2b8c2b</color><width>3</width></LineStyle>\n")
-        append("      <PolyStyle><color>402b8c2b</color></PolyStyle>\n")
-        append("    </Style>\n")
-
-        lands.forEach { land ->
-            append("    <Placemark>\n")
-            append("      <name>").append(esc(land.name)).append("</name>\n")
-            append("      <description>")
-            append(esc(describe(land, disclaimer)))
-            append("</description>\n")
-            append("      <TimeStamp><when>")
-            append(isoUtc(land.createdAt))
-            append("</when></TimeStamp>\n")
-            append("      <Point><coordinates>")
-            // KML writes lon,lat[,alt] — the opposite order to the rest of the app.
-            append(num(land.longitude)).append(',').append(num(land.latitude))
-            land.altitude?.let { append(',').append(num(it)) }
-            append("</coordinates></Point>\n")
-            append("    </Placemark>\n")
-
-            val ring = land.boundary
-            if (land.isPolygon && ring.size >= 3) {
-                append("    <Placemark>\n")
-                append("      <name>").append(esc(land.name)).append("</name>\n")
-                append("      <styleUrl>#landpoint-boundary</styleUrl>\n")
-                append("      <Polygon><outerBoundaryIs><LinearRing><coordinates>\n")
-                // A LinearRing must repeat its first point as the last one.
-                (ring + ring.first()).forEach { point ->
-                    append("        ")
-                    append(num(point.longitude)).append(',').append(num(point.latitude))
-                    append('\n')
-                }
-                append("      </coordinates></LinearRing></outerBoundaryIs></Polygon>\n")
-                append("    </Placemark>\n")
-            }
-        }
-
-        append("  </Document>\n")
-        append("</kml>\n")
     }
 }

@@ -129,6 +129,10 @@ fun LandListScreen(
         ActivityResultContracts.CreateDocument("application/vnd.google-earth.kml+xml")
     ) { uri -> uri?.let(viewModel::exportSelectedKml) }
 
+    val exportKmz = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/vnd.google-earth.kmz")
+    ) { uri -> uri?.let(viewModel::exportSelectedKmz) }
+
     // Opening the field without the caret in it would mean two taps to type one
     // query.
     LaunchedEffect(showSearch) {
@@ -286,7 +290,8 @@ fun LandListScreen(
                 onCsv = { exportCsv.launch("landpoint-selection.csv") },
                 onPdf = { exportPdf.launch("landpoint-selection.pdf") },
                 onGpx = { exportGpx.launch("landpoint-selection.gpx") },
-                onKml = { exportKml.launch("landpoint-selection.kml") }
+                onKml = { exportKml.launch("landpoint-selection.kml") },
+                onKmz = { exportKmz.launch("landpoint-selection.kmz") }
             )
         }
 
@@ -624,7 +629,7 @@ private fun SelectionTopBar(
 }
 
 /**
- * Which file the selection becomes. The same four formats the settings screen
+ * Which file the selection becomes. The same five formats the settings screen
  * offers for the whole database, so nothing new has to be learned here.
  */
 @Composable
@@ -634,7 +639,8 @@ private fun ExportFormatDialog(
     onCsv: () -> Unit,
     onPdf: () -> Unit,
     onGpx: () -> Unit,
-    onKml: () -> Unit
+    onKml: () -> Unit,
+    onKmz: () -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -645,7 +651,8 @@ private fun ExportFormatDialog(
                     R.string.settings_export_csv to onCsv,
                     R.string.settings_export_pdf to onPdf,
                     R.string.settings_export_gpx to onGpx,
-                    R.string.settings_export_kml to onKml
+                    R.string.settings_export_kml to onKml,
+                    R.string.settings_export_kmz to onKmz
                 ).forEach { (labelRes, action) ->
                     TextButton(
                         onClick = { onPick(action) },

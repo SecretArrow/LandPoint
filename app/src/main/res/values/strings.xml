@@ -622,6 +622,15 @@
     <string name="settings_app_lock_unavailable">Set a screen lock or fingerprint on this phone first.</string>
     <string name="settings_secure_screen">Block screenshots</string>
     <string name="settings_secure_screen_hint">Keeps the app out of the recent-apps preview and stops screenshots and screen recording.</string>
+    <!-- Opt-in crash reporting: off by default, and the row only arms on builds
+         that ship an endpoint (see docs/DECISIONS.md ADR-011). The hint names
+         the report's whole content so the choice is informed. -->
+    <string name="settings_crash_reports">Crash reports</string>
+    <string name="settings_crash_reports_hint">Off by default. When on, a crash sends a short note — the error\'s stack trace and the app and Android versions. Nothing from your records, photos, or anything else on this phone.</string>
+    <string name="settings_crash_reports_no_endpoint">No crash-report endpoint is configured for this build, so reports stay off.</string>
+    <!-- The toast ACRA raises the moment a crash is handled: one line, no
+         buttons, so field work is interrupted by as little as a crash allows. -->
+    <string name="crash_report_toast">Sending crash report…</string>
     <string name="lock_title">LandPoint is locked</string>
     <string name="lock_message">Unlock to see your land records.</string>
     <string name="lock_unlock">Unlock</string>

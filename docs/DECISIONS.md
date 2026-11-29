@@ -314,6 +314,41 @@ Budgets are enforced as CI **hard failures** on `develop` and `main`. A regressi
 
 ---
 
+## ADR-011 — Opt-in, minimal crash reporting via ACRA; off by default, endpoint per build
+
+**Status:** Accepted
+
+### Context
+
+The app ships to users as sideloaded APKs and has no window into production crashes: when a report of "the map screen died" arrives, there is no stack trace to look at. The in-app `TelemetryPanel` exists in debug builds only and answers layout questions, not crash ones.
+
+The constraint is the app's own ethos, stated all over `README.md` and `SECURITY.md`: everything stays on this device; no account, no tracking, no upload. Whatever reporting exists must be something the user switches on themselves, in their language, and must carry the least data that answers "where did it break" — a report that leaves a land-parcel app must never carry land records, coordinates, photos, or log output.
+
+### Decision
+
+Use ACRA 5.12.0 (`ch.acra:acra-core` + `acra-http` + `acra-toast`), driven by the settings flow rather than initialised unconditionally:
+
+- **Off means dead.** The switch lives in the DataStore privacy group like every other privacy setting, defaulting to off. `CrashReporting` collects that flow from `Application.onCreate` and only calls `ACRA.init` when the switch is on **and** the build carries a non-empty `BuildConfig.ACRA_ENDPOINT`. While off, no collector is registered, no report is written, nothing is sent. (ACRA 5.x has no `deinit`; switching off mid-session disables the reporter in place, so it neither collects nor sends again until the process dies — and a fresh launch finds the switch off and never initialises at all.)
+- **The endpoint is per build.** `ACRA_ENDPOINT` is a `buildConfigField` defaulting to `""`; the maintainer's release invocation passes `-PacraEndpoint=...` (same pattern as `lpVersionName`). A blank endpoint keeps the whole feature off, and the Settings row reads the same gate (`CrashReporting.endpointConfigured`) so a build without a destination shows the switch disabled with a note saying why — a control that does nothing is worse than no control.
+- **The report is four fields.** `reportContent` is pinned to `STACK_TRACE`, `ANDROID_VERSION`, `APP_VERSION_NAME`, `APP_VERSION_CODE`. ACRA's collectors only run for requested fields, so logcat is never read, file paths are never collected, and the database is never attached — the default thirty-field report (which includes logcat, the full `BuildConfig`, device identifiers and configuration dumps) is reduced to "it crashed, here, on this Android, in this build". `alsoReportToAndroidFramework` stays `false`; debug builds never send (`withSendReportsInDevMode(false)`).
+- **The interaction is a toast, not a dialog.** `acra-toast` raises one line (`crash_report_toast`) when a crash is handled; there is no `acra-dialog` plugin in the graph, so nothing interrupts whoever is mid-measurement.
+
+Version 5.12.0 deliberately, not the newest: 5.13.x declares kotlin-stdlib 2.2.0 and 5.14.x kotlin-stdlib 2.4.20, whose metadata this stack's Kotlin 2.0.21 cannot read — the same wall MapLibre's version note in `gradle/libs.versions.toml` documents.
+
+### Consequences
+
+- **Positive.** A maintainer who receives "it crashed" finally receives the stack trace with it — but only from users who asked for that, of builds that actually have a collector.
+- **Positive.** The report cannot grow by accident: fields are enumerated in one place, and a future collector added to ACRA would still produce nothing outside the four named fields.
+- **Negative.** A crash in the first moments after a fresh launch is reported only once the gate has read the DataStore and armed ACRA; the read is fast, but it is not free.
+- **Negative.** Switching off mid-session cannot tear ACRA down (no `deinit` in 5.x) — the handler is removed so nothing more is collected or sent, but the classes stay loaded until the process ends.
+- **Note.** The Settings row is disabled — not hidden — on endpoint-less builds, so a user reading the privacy section can see the feature exists and is unavailable here, rather than wondering where the setting went between builds.
+
+### References
+
+`app/src/main/java/com/landpoint/app/crash/CrashReporting.kt` (the gate, the field list and the privacy rationale in KDoc), `app/src/main/java/com/landpoint/app/data/SettingsRepository.kt` (privacy group), `app/build.gradle.kts` (`ACRA_ENDPOINT`), `gradle/libs.versions.toml` (version note), `app/src/main/res/values/strings.xml` (`settings_crash_reports*`).
+
+---
+
 ## How to add a new ADR
 
 1. Copy the format above: **Status / Date / Context / Decision / Consequences / References**.

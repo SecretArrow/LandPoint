@@ -12,6 +12,7 @@ import com.landpoint.app.data.model.Photo
 import com.landpoint.app.data.model.PhotoEntity
 import com.landpoint.app.data.model.toDomain
 import com.landpoint.app.data.model.toEntity
+import com.landpoint.app.util.ParcelOutline
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -54,6 +55,28 @@ class LandRepository(private val dao: LandDao, private val photoStore: PhotoStor
     suspend fun getLand(id: String): Land? = dao.getById(id)?.toDomain()
 
     suspend fun getAllLands(): List<Land> = dao.getAllOnce().map { it.toDomain() }
+
+    /**
+     * Every live polygon parcel except [excludeId], as outlines for the
+     * boundary-overlap check — id and name to report, corners to compare
+     * against, nothing else loaded.
+     *
+     * Reads through [getAllOnce], so the `deleted_at IS NULL` filter applies:
+     * a parcel sitting in the bin has left the app as far as its user is
+     * concerned and must not raise a warning against the boundary being
+     * edited. Point-only parcels carry no ring to cross, so they are dropped
+     * here rather than handed to the geometry.
+     */
+    suspend fun polygonOutlines(excludeId: String? = null): List<ParcelOutline> = dao.getAllOnce()
+        .asSequence()
+        .filter { it.land.id != excludeId }
+        .map { it.toDomain() }
+        .filter { it.isPolygon }
+        .mapNotNull { land ->
+            val corners = land.boundary
+            if (corners.size < 3) null else ParcelOutline(land.id, land.name, corners)
+        }
+        .toList()
 
     suspend fun save(land: LandEntity) {
         // Upsert semantics: the editor saves new and existing records through

@@ -95,6 +95,8 @@ import com.landpoint.app.util.AreaFormat
 import com.landpoint.app.util.BoundaryEdits
 import com.landpoint.app.util.GeoPoint
 import com.landpoint.app.util.GeoUtils
+import com.landpoint.app.util.Localization
+import com.landpoint.app.util.ParcelOverlapHit
 import com.landpoint.app.util.PolygonMath
 import java.io.File
 import kotlin.math.roundToInt
@@ -498,7 +500,8 @@ fun LandEditScreen(
                     onRemoveCorner = viewModel::removeBoundaryPoint,
                     onMoveCornerUp = viewModel::moveBoundaryPointUp,
                     onMoveCornerDown = viewModel::moveBoundaryPointDown,
-                    onCornerPhoto = { index -> photoCornerIndex = index }
+                    onCornerPhoto = { index -> photoCornerIndex = index },
+                    onDismissOverlaps = viewModel::dismissOverlapWarning
                 )
             }
 
@@ -826,7 +829,8 @@ private fun BoundarySection(
     onRemoveCorner: (Int) -> Unit,
     onMoveCornerUp: (Int) -> Unit,
     onMoveCornerDown: (Int) -> Unit,
-    onCornerPhoto: (Int) -> Unit
+    onCornerPhoto: (Int) -> Unit,
+    onDismissOverlaps: () -> Unit
 ) {
     val areaUnit = state.areaUnit
     // While a walk records, every other boundary control edits a shape that is
@@ -961,6 +965,18 @@ private fun BoundarySection(
             }
         }
 
+        // Both warnings stand above the figures for the same reason: the area
+        // under them cannot be trusted, and a warning read afterwards is a
+        // warning read too late. The self-crossing one names the sides to fix;
+        // this one names the neighbours being crossed — the very thing a land
+        // book exists to notice — with the ground shared where the geometry
+        // can state it. Saving is still allowed, and the card dismisses,
+        // because neighbours recorded flush against each other are recorded
+        // correctly too and the user must be able to say they have seen it.
+        if (!state.overlapWarningDismissed && state.overlaps.isNotEmpty()) {
+            OverlapWarningCard(overlaps = state.overlaps, onDismiss = onDismissOverlaps)
+        }
+
         val area = state.areaSqm
         if (area != null) {
             Text(
@@ -1036,6 +1052,80 @@ private fun BoundarySection(
  * a flat "20 m" says nothing about whether the 20.35 went in correctly.
  */
 private fun formatSideLength(metres: Double): String = "%.1f".format(java.util.Locale.getDefault(), metres)
+
+/**
+ * Square metres, whole, in the app's language. An overlap area is a warning's
+ * supporting figure, not a measurement: it says "a chunk of Sawah Pak Endut",
+ * and decimals there would claim a precision the two rings' GPS corners do not
+ * carry between them.
+ */
+private fun formatOverlapArea(sqm: Double): String = "%.0f".format(Localization.numberLocale(), sqm)
+
+/**
+ * The warning that this boundary runs into land already in the book — one row
+ * per parcel crossed, naming it and, when computable, how much ground the two
+ * shapes share. A parcel with no figure still names itself: the boundaries
+ * were seen crossing, which is not in doubt; only the size is (see
+ * [com.landpoint.app.util.PolygonOverlap] for when that happens).
+ *
+ * Dismissible, because a boundary that shares an edge with its neighbour is
+ * recorded correctly, and the user — not the check — decides when a warning
+ * has been read. The dismissal holds only while the same parcels keep
+ * crossing; a new one re-opens the card.
+ */
+@Composable
+private fun OverlapWarningCard(overlaps: List<ParcelOverlapHit>, onDismiss: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Icon(
+                Icons.Outlined.WarningAmber,
+                contentDescription = null,
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .size(18.dp)
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    pluralStringResource(R.plurals.boundary_overlap_title, overlaps.size, overlaps.size),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                overlaps.forEach { hit ->
+                    Text(
+                        text = hit.areaSqm
+                            ?.let { area ->
+                                stringResource(R.string.boundary_overlap_parcel, hit.name, formatOverlapArea(area))
+                            }
+                            ?: hit.name,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+            IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+                Icon(
+                    Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.boundary_overlap_dismiss),
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+    }
+}
 
 /**
  * Three digits, the way a bearing is written on a survey letter, so 45° reads as

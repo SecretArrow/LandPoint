@@ -46,6 +46,8 @@ jobs:
           filters: |
             src:
               - 'app/**'
+              - 'benchmark/**'
+              - 'scripts/**'
               - 'gradle/**'
               - 'build.gradle.kts'
               - 'settings.gradle.kts'
@@ -83,6 +85,45 @@ jobs:
 
       - name: Run ktlint
         run: ./gradlew ktlintCheck
+
+  # APK size budget (ADR-010, Phase 8). Runs beside the quality jobs rather
+  # than after them: it needs nothing from them, and a size regression should
+  # be visible as early in the PR as a lint failure would be. The gate's
+  # subject is the universal debug APK — the ABI splits make every other
+  # variant a subset of it — and config/apk-size-budget.txt records the
+  # measured size at the commit named in the file plus 2 MiB of headroom.
+  apk-size:
+    name: apk size budget
+    needs: changes
+    if: needs.changes.outputs.src == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools platforms;android-35 build-tools;35.0.0
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Build the universal debug APK
+        run: ./gradlew :app:assembleDebug
+
+      # The script prints measured vs budget and exits non-zero when the APK
+      # has grown past the recorded headroom; its --self-test mode is how a
+      # human checks the checker without building anything.
+      - name: Check the APK against the recorded budget
+        run: python3 scripts/apk_size_check.py app/build/outputs/apk/debug/app-universal-debug.apk
 
   quality-detekt:
     name: quality (detekt)
@@ -182,7 +223,25 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
+      # Robolectric fetches the android-all SDK jars at test-run time, outside
+      # Gradle's dependency graph, so setup-gradle's cache never holds them.
+      # They land in the Maven-local repository and Maven Central intermittently
+      # answers the runner IP pool with HTTP 429, killing the suite at its first
+      # fetch. Cache the fetch directory between runs (the key is stable across
+      # branches, so PR runs inherit develop's cache) and point the fetcher at a
+      # mirror that serves the runner pool when the cache is cold. The mirror
+      # property only exists when the env var is set — see the Test-task block
+      # in app/build.gradle.kts.
+      - name: Cache Robolectric android-all jars
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-${{ runner.os }}-4.14.1
+          restore-keys: robolectric-android-all-${{ runner.os }}
+
       - name: Run unit tests and coverage
+        env:
+          ROBOLECTRIC_MIRROR: https://maven.aliyun.com/repository/public
         run: ./gradlew :app:testDebugUnitTest :app:koverHtmlReportDebug :app:koverXmlReportDebug
 
       - name: Upload test reports

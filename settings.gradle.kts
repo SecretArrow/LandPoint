@@ -24,3 +24,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "LandPoint"
 include(":app")
+// Macrobenchmark + Baseline Profile producer (Phase 8, ADR-010). A com.android.test
+// module: it builds a self-instrumenting APK against :app's benchmark variant.
+include(":benchmark")

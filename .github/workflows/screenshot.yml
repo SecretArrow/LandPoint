@@ -103,16 +103,36 @@ jobs:
       # Robolectric fetches the android-all jar for SDK 34 from Maven Central
       # on first use; it is not part of the Gradle dependency graph, so it is
       # downloaded per run rather than restored from the setup-gradle cache.
+      # "Per run" turned out to be the problem: Maven Central intermittently
+      # answers the runner IP pool with HTTP 429 and the whole verify dies at
+      # its first fetch. Cache the fetch directory between runs (the key is
+      # stable across branches, so PR runs inherit develop's cache) and point
+      # the fetcher at a mirror that serves the runner pool when the cache is
+      # cold. The mirror property only exists when the env var is set — see the
+      # Test-task block in app/build.gradle.kts.
+      - name: Cache Robolectric android-all jars
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-${{ runner.os }}-4.14.1
+          restore-keys: robolectric-android-all-${{ runner.os }}
+
       - name: Verify screenshots against committed baselines
         if: inputs.mode != 'record'
+        env:
+          ROBOLECTRIC_MIRROR: https://maven.aliyun.com/repository/public
         run: ./gradlew verifyRoborazziDebug
 
       - name: Record refreshed baselines so the intended look can be reviewed
         if: failure() && inputs.mode != 'record'
+        env:
+          ROBOLECTRIC_MIRROR: https://maven.aliyun.com/repository/public
         run: ./gradlew recordRoborazziDebug
 
       - name: Record baselines (dispatched with mode=record)
         if: inputs.mode == 'record'
+        env:
+          ROBOLECTRIC_MIRROR: https://maven.aliyun.com/repository/public
         run: ./gradlew recordRoborazziDebug
 
       # On a verify failure this carries both the refreshed capture of every

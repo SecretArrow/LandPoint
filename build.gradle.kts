@@ -8,4 +8,8 @@ plugins {
     alias(libs.plugins.detekt) apply false
     alias(libs.plugins.kover) apply false
     alias(libs.plugins.roborazzi) apply false
+    // :benchmark (Phase 8): the test-module plugin and the baseline profile
+    // plugin, declared here so both resolve once for every module.
+    alias(libs.plugins.android.test) apply false
+    alias(libs.plugins.androidx.baselineprofile) apply false
 }

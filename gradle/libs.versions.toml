@@ -49,6 +49,15 @@ androidxJunit = "1.2.1"
 espresso = "3.6.1"
 robolectric = "4.14.1"
 androidxTestCore = "1.6.1"
+# 1.3.3 deliberately, per the brief for Phase 8: the 1.3 line is the one that
+# pairs cleanly with this repo's AGP 8.7.3 / Gradle 8.11.1 era, and the
+# macrobenchmark + baseline-profile wiring needs nothing newer. Bumping the
+# major line would mean re-validating the whole performance toolchain in CI.
+benchmark = "1.3.3"
+# Current stable line at the time Phase 8 landed. Deliberately pinned like every
+# version above: profileinstaller versions move slowly, and the artifact is
+# re-pinned on purpose whenever the benchmark line moves.
+profileinstaller = "1.4.1"
 # Static analysis and coverage, wired into .github/workflows/ci.yml. Versions are
 # pinned to the exact ones the workflows expect so a drift here changes CI
 # behaviour nowhere else.
@@ -79,6 +88,16 @@ androidx-navigation-compose = { group = "androidx.navigation", name = "navigatio
 # The fold's posture and bounds, read off the Activity's window and turned into
 # the plain-int FoldState that WindowLayout's tested arithmetic consumes (Phase 6).
 androidx-window = { group = "androidx.window", name = "window", version.ref = "window" }
+# Performance budgets (Phase 8). One artifact backs every rule class the
+# :benchmark module needs: MacrobenchmarkRule for ColdStartupBenchmark and
+# ScrollFramesBenchmark, BaselineProfileRule for the profile generator that
+# produces app/src/main/baseline-prof.txt.
+androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmark" }
+# The runtime half of the baseline profile: on Android < 12 it installs the
+# compiled profile at first run, where ART would otherwise never see it. No
+# rule, no reflection — a tiny artifact the app must carry for the profile to
+# matter below Android 12.
+androidx-profileinstaller = { group = "androidx.profileinstaller", name = "profileinstaller", version.ref = "profileinstaller" }
 androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
@@ -131,3 +150,11 @@ kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 # Adds recordRoborazziDebug / verifyRoborazziDebug: the same testDebugUnitTest
 # suite with the capture calls switched between "write" and "compare and fail".
 roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
+# The com.android.test plugin behind the :benchmark module. Same version ref as
+# the application plugin on purpose: AGP ships both, and a mismatched pair is
+# exactly what variant matching between :app and :benchmark cannot survive.
+android-test = { id = "com.android.test", version.ref = "agp" }
+# Wires the BaselineProfileRule generators in :benchmark into :app's
+# generateBaselineProfile task (Phase 8). Versioned with the benchmark library
+# because the plugin and the rules it runs ship from the same release train.
+androidx-baselineprofile = { id = "androidx.baselineprofile", version.ref = "benchmark" }

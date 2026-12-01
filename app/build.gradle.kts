@@ -16,6 +16,13 @@ plugins {
     // baselines in app/src/test/screenshots/. CI runs them from
     // .github/workflows/screenshot.yml.
     alias(libs.plugins.roborazzi)
+    // Baseline profile consumer (Phase 8, ADR-010). Pairs with the producer
+    // wired below (baselineProfile(project(":benchmark"))): it adds the
+    // generateBaselineProfile task that runs :benchmark's generator on a device
+    // and merges the result into app/src/main/baseline-prof.txt. The task only
+    // runs from .github/workflows/benchmark.yml; nothing on a normal build path
+    // touches it.
+    alias(libs.plugins.androidx.baselineprofile)
 }
 
 val keystorePropsFile = rootProject.file("keystore.properties")
@@ -73,6 +80,23 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+        }
+        // Macrobenchmark target (Phase 8, ADR-010). Additive by design: debug
+        // and release above keep their exact semantics, and no root-level
+        // assemble task builds this variant — only :benchmark's benchmark
+        // variant pairs with it by name. It mirrors release's R8 settings so
+        // measured startup and frame numbers include the same code shape users
+        // run, with two deliberate exceptions: the debug signing key (so the
+        // measurement APK installs without release credentials) and the lack
+        // of an applicationIdSuffix (so benchmarks can name the package they
+        // drive).
+        create("benchmark") {
+            matchingFallbacks += listOf("release")
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.getByName("debug")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 
@@ -213,6 +237,12 @@ dependencies {
     // R8 keeps the native entry points without anything added here.
     implementation(libs.sqlcipher.android)
 
+    // Loads app/src/main/baseline-prof.txt on Android < 12, where ART reads no
+    // install-time profile on its own (ADR-010). Android 12+ installs it during
+    // the app install itself; without this artifact the profile the benchmark
+    // workflow generates would be dead weight below Android 12.
+    implementation(libs.androidx.profileinstaller)
+
     // Deferred background work: the daily sweep that empties the recently-
     // deleted bin. Runtime KTX for the CoroutineWorker; nothing else here.
     implementation(libs.androidx.work.runtime.ktx)
@@ -263,4 +293,10 @@ dependencies {
 
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.espresso.core)
+
+    // The producer half of the baseline profile wiring (Phase 8): points the
+    // generateBaselineProfile task at the BaselineProfileRule generators in
+    // :benchmark. How the generated profile lands in the repo is documented at
+    // the top of .github/workflows/benchmark.yml.
+    baselineProfile(project(":benchmark"))
 }

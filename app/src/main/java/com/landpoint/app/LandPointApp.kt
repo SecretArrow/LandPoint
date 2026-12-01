@@ -1,6 +1,7 @@
 package com.landpoint.app
 
 import android.app.Application
+import android.os.Build
 import android.util.Log
 import com.landpoint.app.crash.CrashReporting
 import com.landpoint.app.data.RecentlyDeletedWorker
@@ -66,17 +67,39 @@ class LandPointApp : Application() {
         // cancellation landing. Held on a process scope so the watcher outlives
         // any one screen — the toggle is in Settings, but the schedule it owns
         // has to keep matching the switch while the user is anywhere else.
-        runCatching {
-            prefetchScope.launch {
-                container.settings.autoPrefetchTiles.distinctUntilChanged().collect { on ->
-                    if (on) {
-                        TilePrefetchWorker.scheduleIfNeeded(this@LandPointApp)
-                    } else {
-                        TilePrefetchWorker.cancel(this@LandPointApp)
-                    }
+        //
+        // The watcher is skipped in the JVM (Robolectric) test environment, and
+        // twice over: a process-lifetime coroutine is the one thing a Robolectric
+        // sandbox cannot host. Every test tears its application down, but a
+        // coroutine on Dispatchers.Default survives the sandbox — and so the
+        // first settings read lands, uncaught and unsandboxed, somewhere in a
+        // later test, WorkManager by then torn down behind it, Dispatchers.Main
+        // being set or reset by whichever test owns the thread now. That is not
+        // a race the schedule can be made robust against; it is an environment
+        // the watcher was never meant to run in. The schedule calls themselves
+        // stay guarded per emission anyway: an emission arriving after the OS
+        // has dropped WorkManager's state (a cleared app, an exotic OEM) must
+        // cost the toggle nothing more than a log line.
+        // A real device's fingerprint never mentions robolectric; the JVM
+        // environment's is literally the string below.
+        val onJvmTestSandbox = Build.FINGERPRINT?.contains("robolectric", ignoreCase = true) == true
+        if (!onJvmTestSandbox) {
+            runCatching {
+                prefetchScope.launch {
+                    runCatching {
+                        container.settings.autoPrefetchTiles.distinctUntilChanged().collect { on ->
+                            runCatching {
+                                if (on) {
+                                    TilePrefetchWorker.scheduleIfNeeded(this@LandPointApp)
+                                } else {
+                                    TilePrefetchWorker.cancel(this@LandPointApp)
+                                }
+                            }.onFailure { Log.w(TAG, "could not update the prefetch schedule", it) }
+                        }
+                    }.onFailure { Log.w(TAG, "the prefetch watcher stopped", it) }
                 }
-            }
-        }.onFailure { Log.w(TAG, "could not start the prefetch watcher", it) }
+            }.onFailure { Log.w(TAG, "could not start the prefetch watcher", it) }
+        }
 
         // Last, so the gate's first DataStore read happens against a fully built
         // container. It arms nothing unless the switch is on and the build has an

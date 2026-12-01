@@ -120,13 +120,29 @@ tags:
       text: '^(Restore full backup|Pulihkan cadangan lengkap)$'
     direction: DOWN
     timeout: 20000
+# The list is still settling after the two scrolls above, and a tap aimed
+# through a mid-settle hierarchy lands on whichever row drifts under the
+# finger when the fling stops — on this screen that is the duplicate-
+# strategy radio below the target, whose tap silently re-checks a radio
+# instead of opening the picker. Let the list go static, then re-assert
+# the row is still under the finger before tapping it.
+- waitForAnimationToEnd:
+    timeout: 10000
+- extendedWaitUntil:
+    visible: '^(Restore full backup|Pulihkan cadangan lengkap)$'
+    timeout: 10000
 - tapOn: '^(Restore full backup|Pulihkan cadangan lengkap)$'
 
 # The system file picker opens where the last file was saved (Downloads);
-# the backup's name carries a timestamp, so match it as a regex.
+# the backup's name carries a timestamp, so match it as a regex. The picker
+# is an external activity (DocumentsUI) with its own cold start and enter
+# animation on a slow emulator, so let the sheet go static before polling,
+# then give the row a full 30 s before giving up.
+- waitForAnimationToEnd:
+    timeout: 10000
 - extendedWaitUntil:
     visible: '^landpoint-backup-.*\.lpbk$'
-    timeout: 20000
+    timeout: 30000
 - tapOn: '^landpoint-backup-.*\.lpbk$'
 
 # The backup is locked: give it the passphrase.
@@ -149,11 +165,18 @@ tags:
 # gone with the five-tab structure. The restored record is matched by its full
 # name node, not by the header's "Created: ..." audit row repeating it.
 - tapOn: '^(Parcels|Bidang)$'
+# The import rewrote the database moments ago, so the Parcels tab can still
+# be refreshing when it lands, and a swipe launched into that refresh is
+# checked against a mid-fling hierarchy — one missed check and the card is
+# overshot, which a DOWN-only scroll never recovers. Give every swipe up to
+# 5 s of settle before the visibility check and widen the budget to 60 s;
+# the assert below stays as the settled-screen re-check.
 - scrollUntilVisible:
     element:
       text: '^Kebun Percobaan$'
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
+    waitToSettleTimeoutMs: 5000
 - extendedWaitUntil:
     visible: '^Kebun Percobaan$'
     timeout: 15000

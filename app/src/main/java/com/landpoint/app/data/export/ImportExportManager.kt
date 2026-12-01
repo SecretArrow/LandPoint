@@ -51,9 +51,25 @@ class ImportExportManager(private val context: Context, private val repository: 
         }.getOrElse { ExportResult(error = it.message ?: "Export failed") }
     }
 
+    /**
+     * A KML document as [KmlExporter] builds it — one placemark per parcel —
+     * written to wherever the system picker pointed.
+     */
     suspend fun exportKml(uri: Uri, lands: List<Land>): ExportResult = withContext(Dispatchers.IO) {
         runCatching {
-            writeText(uri, GeoExporter.toKml(lands, disclaimer()))
+            writeText(uri, KmlExporter.toKml(lands, disclaimer()))
+            ExportResult(count = lands.size)
+        }.getOrElse { ExportResult(error = it.message ?: "Export failed") }
+    }
+
+    /**
+     * A KMZ is [exportKml]'s document inside a zip — the archive form Google
+     * Earth itself saves, so both exports always agree on content and only the
+     * container differs.
+     */
+    suspend fun exportKmz(uri: Uri, lands: List<Land>): ExportResult = withContext(Dispatchers.IO) {
+        runCatching {
+            writeBytes(uri, KmlExporter.toKmz(lands, disclaimer()))
             ExportResult(count = lands.size)
         }.getOrElse { ExportResult(error = it.message ?: "Export failed") }
     }
@@ -66,10 +82,14 @@ class ImportExportManager(private val context: Context, private val repository: 
     private fun disclaimer(): String = context.getString(com.landpoint.app.R.string.legal_disclaimer)
 
     private fun writeText(uri: Uri, text: String) {
+        writeBytes(uri, text.toByteArray(Charsets.UTF_8))
+    }
+
+    private fun writeBytes(uri: Uri, bytes: ByteArray) {
         // "wt" truncates — without it, overwriting a longer file leaves a tail of
         // the previous contents behind and the result is corrupt.
         context.contentResolver.openOutputStream(uri, "wt")?.use { out ->
-            out.write(text.toByteArray(Charsets.UTF_8))
+            out.write(bytes)
             out.flush()
         } ?: error("Cannot open file for writing")
     }

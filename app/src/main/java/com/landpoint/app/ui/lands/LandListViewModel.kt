@@ -313,6 +313,10 @@ class LandListViewModel(
         importExport.exportKml(uri, it)
     }
 
+    fun exportSelectedKmz(uri: Uri) = exportSelected(uri, R.string.msg_geo_export_failed) {
+        importExport.exportKmz(uri, it)
+    }
+
     fun exportSelectedPdf(uri: Uri) = exportSelected(uri, R.string.msg_pdf_failed) { lands ->
         pdfExporter.exportReport(
             uri,

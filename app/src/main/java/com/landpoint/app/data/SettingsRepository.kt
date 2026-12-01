@@ -34,6 +34,7 @@ class SettingsRepository(private val context: Context, private val dataStore: Da
         val APP_LOCK = booleanPreferencesKey("app_lock")
         val SECURE_SCREEN = booleanPreferencesKey("secure_screen")
         val STRIP_PHOTO_LOCATION = booleanPreferencesKey("strip_photo_location")
+        val CRASH_REPORTS = booleanPreferencesKey("crash_reports")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val CORNER_HINT_DONE = booleanPreferencesKey("corner_hint_done")
     }
@@ -201,7 +202,12 @@ class SettingsRepository(private val context: Context, private val dataStore: Da
      * screen already spends all five; one flow for the group spares that screen
      * another layer of nesting every time a switch is added here.
      */
-    data class Privacy(val appLock: Boolean = false, val secureScreen: Boolean = false, val stripPhotoLocation: Boolean = true)
+    data class Privacy(
+        val appLock: Boolean = false,
+        val secureScreen: Boolean = false,
+        val stripPhotoLocation: Boolean = true,
+        val crashReports: Boolean = false
+    )
 
     /**
      * [Privacy.stripPhotoLocation] is the one that defaults to on. A camera
@@ -209,15 +215,18 @@ class SettingsRepository(private val context: Context, private val dataStore: Da
      * recipient can read them, so the EXIF copy tells a human nothing new while
      * handing a precise fix to every app the photo passes through.
      *
-     * The other two default to off: a lock the user did not ask for is a lock
+     * The other three default to off: a lock the user did not ask for is a lock
      * they will be surprised by, and screenshots are how people share a plot
-     * with family.
+     * with family. [Privacy.crashReports] is off for the same reason plus its
+     * own one — a report that leaves the phone is not something to turn on
+     * before it is asked for, whatever it contains (ADR-011).
      */
     val privacy: Flow<Privacy> = dataStore.data.map {
         Privacy(
             appLock = it[Keys.APP_LOCK] ?: false,
             secureScreen = it[Keys.SECURE_SCREEN] ?: false,
-            stripPhotoLocation = it[Keys.STRIP_PHOTO_LOCATION] ?: true
+            stripPhotoLocation = it[Keys.STRIP_PHOTO_LOCATION] ?: true,
+            crashReports = it[Keys.CRASH_REPORTS] ?: false
         )
     }
 
@@ -323,5 +332,14 @@ class SettingsRepository(private val context: Context, private val dataStore: Da
 
     suspend fun setStripPhotoLocation(enabled: Boolean) = dataStore.edit {
         it[Keys.STRIP_PHOTO_LOCATION] = enabled
+    }
+
+    /**
+     * Opt-in crash reporting (ADR-011). Stored here like every other switch;
+     * whether reporting can actually arm is decided by [com.landpoint.app.crash.CrashReporting],
+     * which also watches this value and brings ACRA up and down accordingly.
+     */
+    suspend fun setCrashReports(enabled: Boolean) = dataStore.edit {
+        it[Keys.CRASH_REPORTS] = enabled
     }
 }

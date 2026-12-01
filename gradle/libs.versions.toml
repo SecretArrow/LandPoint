@@ -26,6 +26,15 @@ maplibre = "13.0.0"
 # them. This one asks for androidx.sqlite 2.2.0 — older than Room 2.6.1 already
 # resolves — so nothing else in the graph moves.
 sqlcipher = "4.12.0"
+# 5.12.0 deliberately, not the newest: 5.13.x declares kotlin-stdlib 2.2.0 and
+# 5.14.x kotlin-stdlib 2.4.20, whose metadata Kotlin 2.0.21 cannot read — the
+# same wall MapLibre's note below hits. 5.12.0 is built against this stack's own
+# Kotlin 2.0.21, its minSdk 14 clears the app's 24 floor, and it ships the
+# consumer ProGuard rules that keep its ServiceLoader-loaded plugins alive under
+# R8. Only the core, the HTTP sender and the toast interaction are pulled in —
+# no dialog or notification plugin; the report's fields are restricted in code
+# (see CrashReporting) so the default collectors never read logs or file paths.
+acra = "5.12.0"
 exifinterface = "1.3.7"
 biometric = "1.1.0"
 datastore = "1.1.1"
@@ -83,6 +92,13 @@ kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
 coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
+# Opt-in crash reporting (ADR-011). Three artifacts from the same ACRA line:
+# acra-core is the collector engine, acra-http the sender for the build's own
+# endpoint, acra-toast the one-line toast that announces a report without
+# interrupting the field UX the way a dialog would.
+acra-core = { group = "ch.acra", name = "acra-core", version.ref = "acra" }
+acra-http = { group = "ch.acra", name = "acra-http", version.ref = "acra" }
+acra-toast = { group = "ch.acra", name = "acra-toast", version.ref = "acra" }
 # The OpenGL ES build, not the default android-sdk artifact: that one is the
 # Vulkan renderer (its native payload is byte-for-byte the size of
 # android-sdk-vulkan), and Vulkan on Android 9 is patchy. OpenGL is also 8 MB

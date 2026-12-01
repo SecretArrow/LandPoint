@@ -42,7 +42,7 @@
     <!-- Tools tab card grid (docs/IMPLEMENTATION_PLAN.md Phase 5, item 2).
          One-line summaries on purpose: the card is a door, not a dashboard. -->
     <string name="tools_export_title">Export</string>
-    <string name="tools_export_summary">CSV, GPX, KML — and a PDF per parcel</string>
+    <string name="tools_export_summary">CSV, GPX, KML, KMZ — and a PDF per parcel</string>
     <string name="tools_backup_title">Backup</string>
     <string name="tools_backup_summary">One file with every record and photo, passcode-locked if you like</string>
     <string name="tools_restore_title">Restore</string>
@@ -288,6 +288,15 @@
     <string name="corner_dialog_title_edit">Corner %1$d</string>
     <string name="corner_dialog_title_insert">New corner %1$d</string>
     <string name="boundary_self_crossing">Sides %1$d and %2$d cross each other, so the outline is not a single enclosed shape and the area below is not the ground it covers. Usually one corner is out of sequence — move it earlier or later.</string>
+    <!-- The editor's overlap warning: another live parcel's boundary crosses this one.
+         Each line under the title is the neighbour's name and, when the geometry can
+         state it, how much ground the two shapes share. -->
+    <plurals name="boundary_overlap_title">
+        <item quantity="one">Overlaps another parcel</item>
+        <item quantity="other">Overlaps %1$d parcels</item>
+    </plurals>
+    <string name="boundary_overlap_parcel">%1$s · %2$s m²</string>
+    <string name="boundary_overlap_dismiss">Dismiss</string>
     <string name="boundary_from_neighbour">Take corners from a neighbour</string>
     <string name="corner_dialog_title_bearing">Corner %1$d, measured from corner %2$d</string>
     <string name="corner_dialog_bearing">Bearing (° from north)</string>
@@ -473,6 +482,7 @@
     <string name="settings_export_pdf">Export PDF report</string>
     <string name="settings_export_gpx">Export GPX (GPS apps)</string>
     <string name="settings_export_kml">Export KML (Google Earth)</string>
+    <string name="settings_export_kmz">Export KMZ (Google Earth, zipped)</string>
     <string name="settings_section_offline">Offline maps</string>
     <string name="settings_offline_explainer">Two ways to work with no signal. Download an area of the street map from inside the app, or add a .pmtiles map file you already have — that one is drawn on your phone and uses no data at all.</string>
     <string name="settings_offline_areas">Downloaded areas</string>
@@ -622,6 +632,15 @@
     <string name="settings_app_lock_unavailable">Set a screen lock or fingerprint on this phone first.</string>
     <string name="settings_secure_screen">Block screenshots</string>
     <string name="settings_secure_screen_hint">Keeps the app out of the recent-apps preview and stops screenshots and screen recording.</string>
+    <!-- Opt-in crash reporting: off by default, and the row only arms on builds
+         that ship an endpoint (see docs/DECISIONS.md ADR-011). The hint names
+         the report's whole content so the choice is informed. -->
+    <string name="settings_crash_reports">Crash reports</string>
+    <string name="settings_crash_reports_hint">Off by default. When on, a crash sends a short note — the error\'s stack trace and the app and Android versions. Nothing from your records, photos, or anything else on this phone.</string>
+    <string name="settings_crash_reports_no_endpoint">No crash-report endpoint is configured for this build, so reports stay off.</string>
+    <!-- The toast ACRA raises the moment a crash is handled: one line, no
+         buttons, so field work is interrupted by as little as a crash allows. -->
+    <string name="crash_report_toast">Sending crash report…</string>
     <string name="lock_title">LandPoint is locked</string>
     <string name="lock_message">Unlock to see your land records.</string>
     <string name="lock_unlock">Unlock</string>

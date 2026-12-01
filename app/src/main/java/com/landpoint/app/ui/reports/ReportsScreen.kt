@@ -92,6 +92,9 @@ fun ReportsScreen(onOpenSettings: () -> Unit, onBack: (() -> Unit)? = null) {
     val kmlLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/vnd.google-earth.kml+xml")
     ) { uri -> uri?.let(viewModel::exportKml) }
+    val kmzLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/vnd.google-earth.kmz")
+    ) { uri -> uri?.let(viewModel::exportKmz) }
 
     Scaffold(
         topBar = {
@@ -228,6 +231,10 @@ fun ReportsScreen(onOpenSettings: () -> Unit, onBack: (() -> Unit)? = null) {
                         onClick = { kmlLauncher.launch("landpoint-locations.kml") },
                         enabled = !state.isBusy && state.parcelCount > 0
                     ) { Text(stringResource(R.string.settings_export_kml)) }
+                    OutlinedButton(
+                        onClick = { kmzLauncher.launch("landpoint-locations.kmz") },
+                        enabled = !state.isBusy && state.parcelCount > 0
+                    ) { Text(stringResource(R.string.settings_export_kmz)) }
                 }
             }
 

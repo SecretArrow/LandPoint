@@ -178,6 +178,16 @@ class SettingsViewModel(
     }
 
     /**
+     * Stores the crash-reporting switch (ADR-011). Whether reporting can actually
+     * arm is decided downstream — the row is disabled on builds without an
+     * endpoint, and the gate in [com.landpoint.app.crash.CrashReporting] checks
+     * both answers before touching ACRA.
+     */
+    fun setCrashReports(enabled: Boolean) {
+        viewModelScope.launch { settings.setCrashReports(enabled) }
+    }
+
+    /**
      * Puts the first-run introduction back.
      *
      * It says where the records are kept and that nothing is copied off the phone
@@ -285,6 +295,16 @@ class SettingsViewModel(
     fun exportKml(uri: Uri) = runTask {
         val lands = repository.getAllLands()
         val result = importExport.exportKml(uri, lands)
+        if (result.isFailure) {
+            strings.get(R.string.msg_geo_export_failed, result.error ?: "")
+        } else {
+            strings.plural(R.plurals.msg_exported, result.count)
+        }
+    }
+
+    fun exportKmz(uri: Uri) = runTask {
+        val lands = repository.getAllLands()
+        val result = importExport.exportKmz(uri, lands)
         if (result.isFailure) {
             strings.get(R.string.msg_geo_export_failed, result.error ?: "")
         } else {

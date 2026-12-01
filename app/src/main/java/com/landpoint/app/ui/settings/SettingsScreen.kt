@@ -63,6 +63,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.landpoint.app.BuildConfig
 import com.landpoint.app.R
+import com.landpoint.app.crash.CrashReporting
 import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.data.db.DatabaseStorage
 import com.landpoint.app.data.export.BackupManager
@@ -135,6 +136,10 @@ fun SettingsScreen(
     val exportKml = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/vnd.google-earth.kml+xml")
     ) { uri -> uri?.let(viewModel::exportKml) }
+
+    val exportKmz = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/vnd.google-earth.kmz")
+    ) { uri -> uri?.let(viewModel::exportKmz) }
 
     val importJson = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -284,6 +289,27 @@ fun SettingsScreen(
                     checked = state.privacy.secureScreen,
                     onCheckedChange = viewModel::setSecureScreen
                 )
+                // Opt-in crash reporting (ADR-011), the section's only row that
+                // can send anything off the phone — hence the gate. A build
+                // without an endpoint keeps the switch off and says so rather
+                // than offering a control that would do nothing; the same
+                // pattern as the app-lock row, which hides behind a capability
+                // check too. Last in the section, so it pushes nothing above it
+                // and the e2e flows' scroll targets below stay where they were.
+                val crashEndpointConfigured = CrashReporting.endpointConfigured(BuildConfig.ACRA_ENDPOINT)
+                SwitchRow(
+                    label = stringResource(R.string.settings_crash_reports),
+                    hint = stringResource(
+                        if (crashEndpointConfigured) {
+                            R.string.settings_crash_reports_hint
+                        } else {
+                            R.string.settings_crash_reports_no_endpoint
+                        }
+                    ),
+                    checked = state.privacy.crashReports && crashEndpointConfigured,
+                    enabled = crashEndpointConfigured,
+                    onCheckedChange = viewModel::setCrashReports
+                )
             }
 
             SettingsSection(stringResource(R.string.settings_section_data)) {
@@ -347,6 +373,12 @@ fun SettingsScreen(
                     enabled = !state.isBusy
                 ) {
                     exportKml.launch("landpoint-locations.kml")
+                }
+                ActionRow(
+                    stringResource(R.string.settings_export_kmz),
+                    enabled = !state.isBusy
+                ) {
+                    exportKmz.launch("landpoint-locations.kmz")
                 }
             }
 

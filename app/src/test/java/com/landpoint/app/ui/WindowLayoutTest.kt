@@ -14,8 +14,9 @@ import org.junit.Test
  * look at. What can be pinned down is the arithmetic: that a phone held upright
  * keeps the layout it was drawn for, that the same phone on its side gets both
  * width changes, that the thresholds are the exact dp they claim to be rather
- * than one out, and that a half-opened hinge lifts the bottom of the window
- * exactly to the hinge's top edge and not a pixel further.
+ * than one out, that a record's own jobs ride in the pane exactly where the
+ * two-pane layout does, and that a half-opened hinge lifts the bottom of the
+ * window exactly to the hinge's top edge and not a pixel further.
  */
 class WindowLayoutTest {
 
@@ -103,6 +104,33 @@ class WindowLayoutTest {
                     WindowLayout.railInsteadOfBottomBar(width)
                 )
             }
+        }
+    }
+
+    @Test
+    fun `the record's own jobs ride in the pane from the two-pane threshold`() {
+        // Editing a plot and pointing the compass at it are what the pane is for
+        // on a wide window: the record is already there, the list is beside it,
+        // and neither the editor's form nor the compass's dial needs more width
+        // than the record did. Below the threshold there is no pane to ride in.
+        assertFalse(WindowLayout.jobInDetailPane(WindowLayout.TWO_PANE_FROM_DP - 1))
+        assertTrue(WindowLayout.jobInDetailPane(WindowLayout.TWO_PANE_FROM_DP))
+        assertFalse(WindowLayout.jobInDetailPane(phoneUpright))
+        assertTrue(WindowLayout.jobInDetailPane(phoneOnItsSide))
+        assertTrue(WindowLayout.jobInDetailPane(tabletOnItsSide))
+    }
+
+    @Test
+    fun `no record job rides in a pane the list is not beside`() {
+        // A job kept in the pane while the list has gone full-screen would be a
+        // pane with nothing beside it. Whatever the width, the pane's jobs may
+        // only switch on where the two-pane layout itself has.
+        for (width in 0..1600 step 13) {
+            assertEquals(
+                "pane job and two-pane layout disagree at ${width}dp",
+                WindowLayout.listBesideDetail(width),
+                WindowLayout.jobInDetailPane(width)
+            )
         }
     }
 

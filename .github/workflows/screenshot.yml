@@ -112,12 +112,17 @@ jobs:
       # is stable across branches, so PR runs inherit develop's cache — and
       # ROBOLECTRIC_MIRROR (see the Test-task block in
       # app/build.gradle.kts) still stands behind everything.
+      # The -v2 suffix exists because the first generation of this cache was
+      # saved by runs that were cancelled mid-job; the verify step after it hung
+      # twice with the jars "already present" while the same commit's full
+      # unit-test suite passed, so the safest first move was to invalidate and
+      # repopulate from the pre-fetch below.
       - name: Cache Robolectric android-all jars
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.m2/repository/org/robolectric
-          key: robolectric-android-all-${{ runner.os }}-4.14.1
-          restore-keys: robolectric-android-all-${{ runner.os }}
+          key: robolectric-android-all-${{ runner.os }}-4.14.1-v2
+          restore-keys: robolectric-android-all-${{ runner.os }}-v2
 
       - name: Pre-fetch the Robolectric android-all jars
         run: |

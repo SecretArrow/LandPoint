@@ -368,6 +368,12 @@
     <string name="msg_no_camera_app">Tidak ada aplikasi kamera di perangkat ini</string>
     <string name="msg_camera_permission_needed">Izin kamera diperlukan untuk mengambil foto</string>
     <string name="permission_camera_blocked_body">Android tidak akan menanyakannya lagi. Izin kamera harus dinyalakan untuk LandPoint di setelan sistem.</string>
+    <!-- Kamera dalam aplikasi (Fase 9): layar bidik yang dibuka dari bagian foto. -->
+    <string name="capture_open">Buka kamera</string>
+    <string name="capture_title">Ambil foto</string>
+    <string name="capture_unavailable">Kamera di perangkat ini tidak bisa dibuka di dalam aplikasi. Ambil foto dengan tombol Kamera pada formulir.</string>
+    <string name="capture_permission_title">Izin kamera diperlukan</string>
+    <string name="capture_permission_body">LandPoint memerlukan kamera untuk membingkai foto dan mencetak koordinat ke atasnya. Tidak ada data yang keluar dari perangkat Anda.</string>
     <string name="msg_no_browser_app">Tidak ada peramban untuk membuka tautan itu</string>
 
     <!-- Rincian -->

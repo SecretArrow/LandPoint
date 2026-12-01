@@ -42,6 +42,11 @@ object Routes {
     const val COMPASS = "land/{landId}/compass"
     const val SHAPE = "land/{landId}/shape"
 
+    // Reached from the editor's photo section: the in-app viewfinder (Phase 9).
+    // Pushed, so it has a way back; the capture returns its stored path through
+    // the saved-state handle, the way the preview screen returns its save signal.
+    const val CAPTURE = "land_capture"
+
     const val OWNER_DETAIL = "owner/{ownerId}"
     const val OWNER_NEW = "owner_new"
     const val OWNER_EDIT = "owner/{ownerId}/edit"

@@ -1,0 +1,156 @@
+# E2E 7 — the two-pane layout on a tablet-width window (Phase 6).
+#
+# Covers: the Parcels tab from 840dp (the list-detail pane, the
+# nothing-chosen placeholder), the record opening beside the list instead of
+# over it, and the editor riding in the detail pane rather than taking the
+# whole window.
+#
+# Setup mirrors flow 01 (same first-run dismissal, same Add dial entry, same
+# typed-coordinate corner path, same name) so the recorded parcel is the same
+# one the other flows use if they share a run. The assertions then check the
+# two-pane contract: list and placeholder both visible at tablet width, the
+# record in the pane beside the list, and the editor beside the list rather
+# than fullscreen.
+#
+# Preconditions established by the CI job before the flows run:
+#   - the debug APK is installed,
+#   - ACCESS_FINE/COARSE_LOCATION are pre-granted (no system dialog),
+#   - a GPS fix is seeded with `adb emu geo fix`.
+#
+# The tablet window: landscape orientation, then a 1280x800dp screen. The
+# window's width (1280dp) clears WindowLayout.TWO_PANE_FROM_DP (840dp), so the
+# Parcels tab composes LandListDetailPane: list 40%, detail 60%. The app reads
+# the width from the configuration the resize produces, so the flow does not
+# need to be running on a tablet-emulator matrix profile for the layout to
+# appear — resizing the window is the same decision to the app.
+appId: com.landpoint.app.debug
+name: 07-tablet-two-pane
+tags:
+- tablet
+---
+- launchApp
+
+# First run shows the introduction; skip it when it is there. Conditional for
+# the same reason as flow 01: whichever flow launches the app first is the one
+# that sees the introduction and dismisses it.
+# A slow CI emulator sometimes raises a system "isn't responding" dialog over
+# whatever is on screen; dismiss it when present so the flow can proceed.
+- runFlow:
+    when:
+      visible: '^Wait$'
+    commands:
+      - tapOn: '^Wait$'
+
+- runFlow:
+    when:
+      visible: '^(Skip|Lewati)$'
+    commands:
+      - tapOn: '^(Skip|Lewati)$'
+
+# A phone-shaped emulator starts the app in the single-column layout; widen the
+# window to tablet width before asserting anything about two panes.
+- setDeviceOrientation: LANDSCAPE
+- resizeScreen:
+    width: 1280
+    height: 800
+
+# The two-pane contract, part one: the list half AND the nothing-chosen
+# placeholder are both on screen at once. On a phone-width window the
+# placeholder cannot exist — there is no second pane to hold it — so its
+# visibility is what separates the tablet layout from the phone one.
+- extendedWaitUntil:
+    visible: '^(No land saved yet|Belum ada tanah tersimpan)$'
+    timeout: 15000
+- extendedWaitUntil:
+    visible: '^(No land chosen|Belum ada tanah dipilih)$'
+    timeout: 10000
+
+# Record a parcel the way flow 01 does — same Add dial entry ("Type
+# coordinates"), same name — so the shared state is the same parcel the other
+# flows expect when the suite runs in order.
+- extendedWaitUntil:
+    visible: '^(Add parcel|Tambah bidang)$'
+    timeout: 15000
+- tapOn: '^(Add parcel|Tambah bidang)$'
+- extendedWaitUntil:
+    visible: '^(Type coordinates|Ketik koordinat)$'
+    timeout: 10000
+- tapOn: '^(Type coordinates|Ketik koordinat)$'
+
+- extendedWaitUntil:
+    visible: '^(Land details|Rincian tanah)$'
+    timeout: 20000
+
+# The name field (label "Name *"; "*" must be regex-escaped).
+- tapOn: '^(Name|Nama) \*$'
+- inputText: 'Kebun Percobaan'
+- hideKeyboard
+
+# One corner is enough for a valid boundary; this flow is about the layout, not
+# about repeating flow 01's three-corner record.
+- scrollUntilVisible:
+    element:
+      text: '^\s*(Mark on the map|Tandai di peta)\s*$'
+    direction: DOWN
+    timeout: 60000
+- tapOn: '^\s*(Mark on the map|Tandai di peta)\s*$'
+- extendedWaitUntil:
+    visible:
+      text: '^\s*(Enter coordinates|Ketik koordinat)\s*$'
+    timeout: 20000
+- tapOn:
+    text: '^\s*(Enter coordinates|Ketik koordinat)\s*$'
+- extendedWaitUntil:
+    visible: '^(Add a corner|Tambah sudut)$'
+    timeout: 10000
+- tapOn: '^(Latitude|Lintang)$'
+- inputText: '-6.175000'
+- tapOn: '^(Longitude|Bujur)$'
+- inputText: '106.827000'
+- tapOn: '^(Save|Simpan)$'
+- extendedWaitUntil:
+    visible: '^(Use this mark|Pakai tanda ini)$'
+    timeout: 10000
+- tapOn: '^(Use this mark|Pakai tanda ini)$'
+
+# Save the record (the editor's top-bar Save; matched by text for the same
+# reason as flow 01 — Compose views carry no resource id).
+- scrollUntilVisible:
+    element:
+      text: '^(Save|Simpan)$'
+    direction: UP
+    timeout: 30000
+- tapOn:
+    text: '^(Save|Simpan)$'
+
+# The two-pane contract, part two: after save, the record the editor produced is
+# shown in the detail pane beside the list — the parcel's name and the app bar
+# title are both there, and the saved record never replaced the list.
+- extendedWaitUntil:
+    visible: 'Kebun Percobaan'
+    timeout: 15000
+
+# Open the record's editor from the pane: the Edit action is an icon button in
+# the pane's own top bar. The editor opens in the detail pane, beside the list —
+# on a phone it would be the whole screen — so assert the list is still visible
+# while the editor's form is on screen.
+- tapOn:
+    contentDescription: '^(Edit|Ubah)$'
+- extendedWaitUntil:
+    visible: '^(Edit land|Ubah tanah)$'
+    timeout: 10000
+- extendedWaitUntil:
+    visible: '^(Land details|Rincian tanah)$'
+    timeout: 10000
+- extendedWaitUntil:
+    visible: '^(No land saved yet|Belum ada tanah tersimpan)$'
+    timeout: 10000
+
+# Leave the editor with its close (X) — the discard confirm may appear if the
+# load leaves the form dirty; it does not on a clean re-open, so nothing is
+# pressed here and the pane falls back to the record it was opened from.
+- tapOn:
+    contentDescription: '^(Cancel|Batal)$'
+- extendedWaitUntil:
+    visible: 'Kebun Percobaan'
+    timeout: 10000

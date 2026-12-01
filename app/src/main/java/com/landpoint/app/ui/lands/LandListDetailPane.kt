@@ -15,6 +15,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -27,7 +29,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.landpoint.app.R
+import com.landpoint.app.ui.compass.CompassScreen
 import com.landpoint.app.ui.detail.LandDetailScreen
+import com.landpoint.app.ui.edit.LandEditScreen
 import com.landpoint.app.ui.navigation.Routes
 
 /**
@@ -38,6 +42,15 @@ import com.landpoint.app.ui.navigation.Routes
  * somewhere to go back to.
  */
 private const val NOTHING_CHOSEN = "pane_nothing_chosen"
+
+/**
+ * SavedStateHandle key: the preview screen asked the editor to save its draft.
+ *
+ * The same key the app-level graph uses for the same hand-off (see
+ * LandPointNavHost), held here too because the editor that listens for it now
+ * lives in this pane's own graph when the window is wide.
+ */
+private const val PREVIEW_SAVE_KEY = "preview_save"
 
 /**
  * Share of the width the list keeps.
@@ -64,9 +77,18 @@ private const val LIST_SHARE = 0.4f
  * death, and the system back button closes the record before it will leave the
  * tab.
  *
- * Editing, the compass and the full-screen boundary all stay full-screen jobs on
- * the app's own back stack: they are work with an end, and a job with an end wants
- * the whole window whatever size it is.
+ * What runs inside the pane is decided by the caller ([LandPointNavHost]) through
+ * [inPaneJobs]: the record's detail, the editor that edits it and the compass
+ * that points at it all fit the pane's column and belong to the chosen record, so
+ * on a wide window they replace the record in the pane and the list keeps its
+ * place beside them — edit a plot, Save, edit the next, without the list leaving
+ * and returning between each. The boundary viewer and the preview of an unsaved
+ * draft are map surfaces that want every pixel the window has (the shape screen
+ * says so in its own KDoc), and the preview's hand-back to the editor is wired
+ * through the app's back stack, so all three of those stay full-screen jobs on
+ * the app's own NavController — on a tablet too, as a deliberate exception
+ * rather than an oversight: a map laid out across a pane's 60% half would have
+ * to be re-composed to answer the same question the whole window answers at once.
  */
 @Composable
 fun LandListDetailPane(
@@ -74,7 +96,9 @@ fun LandListDetailPane(
     onEdit: (String) -> Unit,
     onCompass: (String) -> Unit,
     onShape: (String) -> Unit,
-    modifier: Modifier = Modifier
+    onPreview: () -> Unit = {},
+    modifier: Modifier = Modifier,
+    inPaneJobs: Boolean = true
 ) {
     val paneNav = rememberNavController()
     val landIdArg = listOf(navArgument(Routes.ARG_LAND_ID) { type = NavType.StringType })
@@ -106,6 +130,35 @@ fun LandListDetailPane(
                     onShape = onShape
                 )
             }
+
+            if (inPaneJobs) {
+                composable(Routes.EDIT, arguments = landIdArg) { entry ->
+                    val previewSave by entry.savedStateHandle
+                        .getStateFlow(PREVIEW_SAVE_KEY, false)
+                        .collectAsState()
+                    LandEditScreen(
+                        // Saving from the pane leaves the record it produced on
+                        // show beside the list, where a wide window can keep it:
+                        // the editor closes over its own result rather than over
+                        // the app's back stack.
+                        onDone = { paneNav.showInPane(Routes.detail(it)) },
+                        // The X on a form is a close, not a leave: the list never
+                        // went anywhere, so the pane goes back to the record it
+                        // was editing — or the placeholder, if the editor was the
+                        // first thing the pane showed.
+                        onCancel = { paneNav.popBackStack() },
+                        onPreview = onPreview,
+                        previewSaveSignal = previewSave,
+                        onPreviewSaveConsumed = {
+                            entry.savedStateHandle[PREVIEW_SAVE_KEY] = false
+                        }
+                    )
+                }
+
+                composable(Routes.COMPASS, arguments = landIdArg) {
+                    CompassScreen(onBack = { paneNav.popBackStack() })
+                }
+            }
         }
     }
 }
@@ -118,6 +171,10 @@ fun LandListDetailPane(
  * walking backwards through every plot that has been glanced at. It also ends the
  * previous record's ViewModel, which is what stops a screenful of maps quietly
  * accumulating tile threads.
+ *
+ * The same routing serves the pane's other jobs: opening a record over the
+ * editor's result, or the record a save just produced, is one replacement rather
+ * than a stack — the pane is a window onto the chosen land, not a history of it.
  */
 private fun NavHostController.showInPane(route: String) {
     navigate(route) {

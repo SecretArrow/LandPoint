@@ -49,6 +49,25 @@ object WindowLayout {
     fun listBesideDetail(widthDp: Int): Boolean = widthDp >= TWO_PANE_FROM_DP
 
     /**
+     * Whether a job that belongs to the chosen record — editing it, reading the
+     * compass to it — runs inside the detail pane or takes the whole window.
+     *
+     * [Routes.EDIT]'s editor is a tall scrolling form and [Routes.COMPASS] is one
+     * centred dial; neither needs more width than the record did, so from the
+     * two-pane threshold up they stay in the pane and the list keeps its place
+     * beside them: edit a plot, Save, edit the next, without the list leaving
+     * and returning between each. Below the threshold the single column is the
+     * whole window and nothing changes. The boundary viewer ([Routes.SHAPE])
+     * and the preview of an unsaved draft do not ask: both are map surfaces
+     * that want every pixel the window has, and the pane stays off them.
+     *
+     * A separate decision rather than a call to [listBesideDetail] so a later
+     * cut can raise it alone — a stylus-driven editor may want more room than
+     * the compass does — without touching the list-detail threshold.
+     */
+    fun jobInDetailPane(widthDp: Int): Boolean = widthDp >= TWO_PANE_FROM_DP
+
+    /**
      * The bottom edge a bottom-anchored overlay should sit at, once the fold is
      * respected.
      *
@@ -94,7 +113,7 @@ object WindowLayout {
  *
  * Reads it from the configuration rather than from a size class, because the size
  * classes live in a library this app does not otherwise need, and one integer is
- * all the two decisions above take.
+ * all the decisions above take.
  */
 @Composable
 @ReadOnlyComposable

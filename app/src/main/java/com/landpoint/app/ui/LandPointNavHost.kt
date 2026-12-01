@@ -167,6 +167,7 @@ fun LandPointNavHost() {
             LandPointGraph(
                 navController = navController,
                 listBesideDetail = WindowLayout.listBesideDetail(widthDp),
+                jobsInPane = WindowLayout.jobInDetailPane(widthDp),
                 modifier = Modifier.weight(1f)
             )
         }
@@ -189,7 +190,12 @@ private fun NavHostController.switchTab(route: String) {
 }
 
 @Composable
-private fun LandPointGraph(navController: NavHostController, listBesideDetail: Boolean, modifier: Modifier = Modifier) {
+private fun LandPointGraph(
+    navController: NavHostController,
+    listBesideDetail: Boolean,
+    jobsInPane: Boolean,
+    modifier: Modifier = Modifier
+) {
     val landIdArg = listOf(navArgument(Routes.ARG_LAND_ID) { type = NavType.StringType })
     val ownerIdArg = listOf(navArgument(Routes.ARG_OWNER_ID) { type = NavType.StringType })
 
@@ -208,13 +214,18 @@ private fun LandPointGraph(navController: NavHostController, listBesideDetail: B
             // in its own right, not a second index of the same list. The header
             // (the old Home content) rides only the phone-shaped list: in the
             // two-pane layout the list column is already narrow, and the pane's
-            // own summary row carries the counts.
+            // own summary row carries the counts. The record's own jobs — the
+            // editor, the compass — are decided separately by
+            // WindowLayout.jobInDetailPane and stay in the pane when there is
+            // room for them there.
             if (listBesideDetail) {
                 LandListDetailPane(
                     onNewLand = { navController.navigate(Routes.NEW) },
                     onEdit = { id -> navController.navigate(Routes.edit(id)) },
                     onCompass = { id -> navController.navigate(Routes.compass(id)) },
-                    onShape = { id -> navController.navigate(Routes.shape(id)) }
+                    onShape = { id -> navController.navigate(Routes.shape(id)) },
+                    onPreview = { navController.navigate(Routes.PREVIEW) },
+                    inPaneJobs = jobsInPane
                 )
             } else {
                 LandListScreen(

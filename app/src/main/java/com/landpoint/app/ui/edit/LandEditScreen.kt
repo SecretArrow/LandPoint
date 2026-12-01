@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.outlined.BrokenImage
+import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Image
@@ -109,6 +110,10 @@ fun LandEditScreen(
     onPreview: () -> Unit = {},
     previewSaveSignal: Boolean = false,
     onPreviewSaveConsumed: () -> Unit = {},
+    /** Opens the in-app viewfinder (Phase 9); the result comes back as [capturePhotoPath]. */
+    onCapture: () -> Unit = {},
+    capturePhotoPath: String? = null,
+    onCaptureConsumed: () -> Unit = {},
     viewModel: LandEditViewModel = viewModel(factory = LandEditViewModel.Factory)
 ) {
     // Raised by the preview screen's Save button: the draft belongs to this
@@ -117,6 +122,15 @@ fun LandEditScreen(
         if (previewSaveSignal) {
             onPreviewSaveConsumed()
             viewModel.save(onDone)
+        }
+    }
+    // Raised by the in-app capture screen: the photo was stamped with the fix
+    // the viewfinder showed and persisted before we got here, so attaching is
+    // all that is left — through the same corner binding the intent path uses.
+    LaunchedEffect(capturePhotoPath) {
+        if (!capturePhotoPath.isNullOrEmpty()) {
+            onCaptureConsumed()
+            viewModel.onInAppCaptureResult(capturePhotoPath)
         }
     }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -509,6 +523,12 @@ fun LandEditScreen(
                 PhotoSection(
                     photos = state.photos,
                     onTakePhoto = { takeGeneralPhoto() },
+                    onCapturePhoto = {
+                        // The capture screen asks for the camera permission
+                        // itself, so only the corner target is set here.
+                        viewModel.requestPhotoForCorner(null)
+                        onCapture()
+                    },
                     onPickPhoto = { pickGeneralPhoto() },
                     onRemove = viewModel::removePhoto,
                     onCaption = viewModel::setPhotoCaption
@@ -1900,6 +1920,7 @@ private fun WalkControls(state: LandEditUiState, onStartWalk: () -> Unit, onStop
 private fun PhotoSection(
     photos: List<EditPhoto>,
     onTakePhoto: () -> Unit,
+    onCapturePhoto: () -> Unit,
     onPickPhoto: () -> Unit,
     onRemove: (EditPhoto) -> Unit,
     onCaption: (EditPhoto, String) -> Unit
@@ -1953,13 +1974,21 @@ private fun PhotoSection(
         }
 
         // FlowRow for the same reason as the boundary controls above: the
-        // camera and gallery buttons each carry an icon and a label, and an
-        // unweighted Row would squeeze the second one letter-per-line rather
+        // camera buttons and gallery button each carry an icon and a label, and
+        // an unweighted Row would squeeze the second one letter-per-line rather
         // than let it wrap to the next line.
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(onClick = onTakePhoto) {
                 Icon(Icons.Outlined.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text("  " + stringResource(R.string.photo_camera))
+            }
+            // The in-app viewfinder (Phase 9) beside the intent camera: same
+            // row, because choosing between them is one decision. The intent
+            // path stays for a refused permission or a camera CameraX cannot
+            // drive; the viewfinder adds the live coordinates while framing.
+            OutlinedButton(onClick = onCapturePhoto) {
+                Icon(Icons.Outlined.CenterFocusStrong, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text("  " + stringResource(R.string.capture_open))
             }
             OutlinedButton(onClick = onPickPhoto) {
                 Icon(Icons.Outlined.Image, contentDescription = null, modifier = Modifier.size(18.dp))

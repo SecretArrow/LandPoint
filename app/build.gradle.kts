@@ -225,6 +225,14 @@ dependencies {
     // now the minimum.
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.exifinterface)
+    // In-app patok capture (Phase 9, ADR-004). CameraX ships consumer ProGuard
+    // rules in the AARs, so R8 digests it without anything added to the rules
+    // file; camera-camera2 is what carries the ~2 MB the size budget accounts
+    // for, and nothing beyond the four artifacts is pulled in.
+    implementation(libs.androidx.camera.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
     // Fingerprint or screen-lock confirmation for the app lock. Pulls in
     // androidx.fragment, which is why MainActivity is a FragmentActivity.
     implementation(libs.androidx.biometric)
@@ -263,4 +271,15 @@ dependencies {
 
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.espresso.core)
+}
+
+// Guava's POM pins its own listenablefuture artifact to the deliberately empty
+// "9999.0-empty-to-avoid-conflict-with-guava" stub, and that version number wins
+// CameraX's real 1.0 in plain conflict resolution — leaving the compiler without
+// the one interface CameraX's API hands back (ProcessCameraProvider.getInstance).
+// The interface still exists at runtime inside full Guava, so only the selection
+// has to move: force the real one-class jar everywhere, consistently across the
+// compile and runtime classpaths. Nobody can miss the stub — it has no classes.
+configurations.configureEach {
+    resolutionStrategy.force("com.google.guava:listenablefuture:1.0")
 }

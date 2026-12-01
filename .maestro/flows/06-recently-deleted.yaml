@@ -183,10 +183,16 @@ tags:
 - extendedWaitUntil:
     visible: '^(Parcel restored|Bidang tanah dipulihkan)$'
     timeout: 15000
-# The bin is empty again, and says so.
+# The bin is empty again, and says so. The restore commits the row and sets
+# the snackbar message in one state emission, so the empty state lands beneath
+# a snackbar that is still animating — a snapshot taken during that swap can
+# miss the text. Let the screen go static first, then allow a longer window
+# for the empty state to be seen.
+- waitForAnimationToEnd:
+    timeout: 10000
 - extendedWaitUntil:
     visible: '^(Nothing here|Tidak ada apa-apa)$'
-    timeout: 15000
+    timeout: 20000
 
 # --- And it is back --------------------------------------------------------
 # The bin screen DOES have the top-bar up arrow (the NavHost passes onBack

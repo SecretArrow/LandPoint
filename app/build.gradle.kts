@@ -259,10 +259,35 @@ dependencies {
     // rules in the AARs, so R8 digests it without anything added to the rules
     // file; camera-camera2 is what carries the ~2 MB the size budget accounts
     // for, and nothing beyond the four artifacts is pulled in.
-    implementation(libs.androidx.camera.core)
-    implementation(libs.androidx.camera.camera2)
-    implementation(libs.androidx.camera.lifecycle)
-    implementation(libs.androidx.camera.view)
+    //
+    // The exclusion is the one non-optional part of adopting CameraX into a
+    // graph that already carries full Guava: CameraX's POMs ask for the real
+    // com.google.guava:listenablefuture one-class jar, whose single class
+    // (ListenableFuture) is also inside full Guava, and Gradle resolving both
+    // fails :app:checkDebugDuplicateClasses. The compiler needs the interface
+    // though, and the version-catalog pin below puts full Guava — which the
+    // runtime graph already resolved anyway — on the compile classpath to
+    // provide it. The stub jar CameraX's own POM alternative would bring has no
+    // classes at all, so excluding the real jar and using Guava is the only
+    // combination that both compiles and passes the duplicate check.
+    implementation(libs.androidx.camera.core) {
+        exclude(group = "com.google.guava", module = "listenablefuture")
+    }
+    implementation(libs.androidx.camera.camera2) {
+        exclude(group = "com.google.guava", module = "listenablefuture")
+    }
+    implementation(libs.androidx.camera.lifecycle) {
+        exclude(group = "com.google.guava", module = "listenablefuture")
+    }
+    implementation(libs.androidx.camera.view) {
+        exclude(group = "com.google.guava", module = "listenablefuture")
+    }
+    // Full Guava for the compile classpath — CameraX's API hands back a
+    // ListenableFuture (ProcessCameraProvider.getInstance), and with the real
+    // one-class jar excluded above this artifact is the only place the
+    // interface comes from. The version matches what the runtime graph already
+    // resolved (Coil pulls Guava transitively), so this pin adds no new jar.
+    implementation("com.google.guava:guava:32.0.1-jre")
     // Fingerprint or screen-lock confirmation for the app lock. Pulls in
     // androidx.fragment, which is why MainActivity is a FragmentActivity.
     implementation(libs.androidx.biometric)
@@ -326,13 +351,19 @@ tasks.withType<Test>().configureEach {
     }
 }
 
-// Guava's POM pins its own listenablefuture artifact to the deliberately empty
-// "9999.0-empty-to-avoid-conflict-with-guava" stub, and that version number wins
-// CameraX's real 1.0 in plain conflict resolution — leaving the compiler without
-// the one interface CameraX's API hands back (ProcessCameraProvider.getInstance).
-// The interface still exists at runtime inside full Guava, so only the selection
-// has to move: force the real one-class jar everywhere, consistently across the
-// compile and runtime classpaths. Nobody can miss the stub — it has no classes.
-configurations.configureEach {
-    resolutionStrategy.force("com.google.guava:listenablefuture:1.0")
+// Robolectric fetches the android-all SDK jars at test-run time, outside the
+// Gradle dependency graph, straight from Maven Central. CI runners share a
+// small IP pool with the rest of the internet and Maven Central answers that
+// pool with HTTP 429 often enough that a whole Robolectric suite can die on
+// its first fetch (both attempts of one such run failed exactly this way).
+// The fix has two halves, and neither belongs to a developer machine:
+// the CI workflows cache the fetch directory between runs (so the fetch only
+// happens on a cold cache), and set ROBOLECTRIC_MIRROR to a public mirror of
+// Maven Central that is willing to serve the runner pool (so a cold cache is
+// still survivable). Unset locally — as it is everywhere outside CI — none of
+// this changes anything: no property, no mirror, same resolver as before.
+tasks.withType<Test>().configureEach {
+    System.getenv("ROBOLECTRIC_MIRROR")?.takeIf { it.isNotBlank() }?.let { mirror ->
+        systemProperty("robolectric.dependency.repo.url", mirror)
+    }
 }

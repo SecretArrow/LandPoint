@@ -300,3 +300,20 @@ dependencies {
     // the top of .github/workflows/benchmark.yml.
     baselineProfile(project(":benchmark"))
 }
+
+// Robolectric fetches the android-all SDK jars at test-run time, outside the
+// Gradle dependency graph, straight from Maven Central. CI runners share a
+// small IP pool with the rest of the internet and Maven Central answers that
+// pool with HTTP 429 often enough that a whole Robolectric suite can die on
+// its first fetch (both attempts of one such run failed exactly this way).
+// The fix has two halves, and neither belongs to a developer machine:
+// the CI workflows cache the fetch directory between runs (so the fetch only
+// happens on a cold cache), and set ROBOLECTRIC_MIRROR to a public mirror of
+// Maven Central that is willing to serve the runner pool (so a cold cache is
+// still survivable). Unset locally — as it is everywhere outside CI — none of
+// this changes anything: no property, no mirror, same resolver as before.
+tasks.withType<Test>().configureEach {
+    System.getenv("ROBOLECTRIC_MIRROR")?.takeIf { it.isNotBlank() }?.let { mirror ->
+        systemProperty("robolectric.dependency.repo.url", mirror)
+    }
+}

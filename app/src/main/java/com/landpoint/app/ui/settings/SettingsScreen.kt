@@ -442,6 +442,29 @@ fun SettingsScreen(
                     onClick = onOpenOfflineMaps
                 )
                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                // Auto-prefetch is the one row in this section that moves bytes
+                // the user did not ask for, so it sits with the offline controls
+                // it depends on and defaults to off — the hint spells out the
+                // gate (Wi-Fi, unmetered, battery) so the switch says what
+                // turning it on actually does, rather than just "on" or "off".
+                SwitchRow(
+                    label = stringResource(R.string.settings_auto_prefetch_tiles),
+                    hint = stringResource(
+                        R.string.settings_auto_prefetch_tiles_hint,
+                        state.prefetchBatteryThreshold
+                    ),
+                    checked = state.autoPrefetchTiles,
+                    onCheckedChange = viewModel::setAutoPrefetchTiles
+                )
+                // Offered whether the toggle is on or off: a one-shot prefetch is
+                // the use case for someone who wants the tiles once without the
+                // background job, and the worker re-checks the gate either way.
+                ActionRow(
+                    label = stringResource(R.string.settings_prefetch_refresh_now),
+                    enabled = !state.isBusy
+                ) {
+                    viewModel.refreshTilesNow()
+                }
                 Text(
                     stringResource(
                         R.string.settings_offline_files,

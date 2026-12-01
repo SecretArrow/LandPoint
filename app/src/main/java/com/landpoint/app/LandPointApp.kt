@@ -5,6 +5,12 @@ import android.util.Log
 import com.landpoint.app.crash.CrashReporting
 import com.landpoint.app.data.RecentlyDeletedWorker
 import com.landpoint.app.map.MapLibreInit
+import com.landpoint.app.map.offline.TilePrefetchWorker
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 
 class LandPointApp : Application() {
 
@@ -20,6 +26,15 @@ class LandPointApp : Application() {
      */
     lateinit var crashReporting: CrashReporting
         private set
+
+    /**
+     * Process-lifetime scope for the prefetch-schedule watcher.
+     *
+     * Its own scope rather than the container's `appScope` so the watcher is
+     * not entangled with the offline download queue: cancelling one should
+     * never cancel the other, and the two have nothing to share.
+     */
+    private val prefetchScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onCreate() {
         super.onCreate()
@@ -42,6 +57,26 @@ class LandPointApp : Application() {
         // the worker is only ever reclaiming storage, never correctness.
         runCatching { RecentlyDeletedWorker.schedule(this) }
             .onFailure { Log.w(TAG, "could not schedule the bin purge", it) }
+
+        // The tile-prefetch job is opt-in, so unlike the bin purge it is only
+        // scheduled while the user's switch says so. A collector on the
+        // settings flow re-asserts the schedule on every change: on schedules
+        // the periodic work, off cancels it, and the gate inside the worker is
+        // the backstop for a run the OS launches between a flip-off and the
+        // cancellation landing. Held on a process scope so the watcher outlives
+        // any one screen — the toggle is in Settings, but the schedule it owns
+        // has to keep matching the switch while the user is anywhere else.
+        runCatching {
+            prefetchScope.launch {
+                container.settings.autoPrefetchTiles.distinctUntilChanged().collect { on ->
+                    if (on) {
+                        TilePrefetchWorker.scheduleIfNeeded(this@LandPointApp)
+                    } else {
+                        TilePrefetchWorker.cancel(this@LandPointApp)
+                    }
+                }
+            }
+        }.onFailure { Log.w(TAG, "could not start the prefetch watcher", it) }
 
         // Last, so the gate's first DataStore read happens against a fully built
         // container. It arms nothing unless the switch is on and the build has an

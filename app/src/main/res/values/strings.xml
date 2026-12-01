@@ -42,7 +42,7 @@
     <!-- Tools tab card grid (docs/IMPLEMENTATION_PLAN.md Phase 5, item 2).
          One-line summaries on purpose: the card is a door, not a dashboard. -->
     <string name="tools_export_title">Export</string>
-    <string name="tools_export_summary">CSV, GPX, KML — and a PDF per parcel</string>
+    <string name="tools_export_summary">CSV, GPX, KML, KMZ — and a PDF per parcel</string>
     <string name="tools_backup_title">Backup</string>
     <string name="tools_backup_summary">One file with every record and photo, passcode-locked if you like</string>
     <string name="tools_restore_title">Restore</string>
@@ -482,6 +482,7 @@
     <string name="settings_export_pdf">Export PDF report</string>
     <string name="settings_export_gpx">Export GPX (GPS apps)</string>
     <string name="settings_export_kml">Export KML (Google Earth)</string>
+    <string name="settings_export_kmz">Export KMZ (Google Earth, zipped)</string>
     <string name="settings_section_offline">Offline maps</string>
     <string name="settings_offline_explainer">Two ways to work with no signal. Download an area of the street map from inside the app, or add a .pmtiles map file you already have — that one is drawn on your phone and uses no data at all.</string>
     <string name="settings_offline_areas">Downloaded areas</string>

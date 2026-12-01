@@ -25,7 +25,7 @@ class GeoExporterXmlEscapeTest {
 
     @Test
     fun `kml escapes every xml special, apostrophe included`() {
-        val kml = GeoExporter.toKml(listOf(land), "test disclaimer")
+        val kml = KmlExporter.toKml(listOf(land), "test disclaimer")
 
         assertTrue(kml.contains("<name>Pak Budi&apos;s &lt;plot&gt; &amp; &quot;fence&quot;</name>"))
         assertFalse(kml.contains("<name>Pak Budi's"))

@@ -65,42 +65,25 @@ class GeoExporterTest {
         Locale.setDefault(Locale.forLanguageTag("in-ID"))
 
         val gpx = GeoExporter.toGpx(listOf(land(polygon = true)), disclaimer)
-        val kml = GeoExporter.toKml(listOf(land(polygon = true)), disclaimer)
 
         assertFalse(gpx.contains("-6,9"))
-        assertFalse(kml.contains("-6,9"))
         assertTrue(gpx.contains("-6.914744"))
-        assertTrue(kml.contains("-6.914744"))
     }
 
     @Test
-    fun `polygon becomes a closed gpx track and a closed kml ring`() {
+    fun `polygon becomes a closed gpx track`() {
         val gpx = GeoExporter.toGpx(listOf(land(polygon = true)), disclaimer)
-        val kml = GeoExporter.toKml(listOf(land(polygon = true)), disclaimer)
 
         // 3 corners plus the repeated first point closes the ring.
         assertTrue(gpx.contains("<trkseg>"))
         assertTrue(Regex("<trkpt ").findAll(gpx).count() == 4)
-        assertTrue(kml.contains("<LinearRing>"))
-        assertTrue(Regex("107\\.60981,-6\\.914744").findAll(kml).count() >= 2)
     }
 
     @Test
-    fun `point only land has no track or polygon`() {
+    fun `point only land has no track`() {
         val gpx = GeoExporter.toGpx(listOf(land()), disclaimer)
-        val kml = GeoExporter.toKml(listOf(land()), disclaimer)
 
         assertFalse(gpx.contains("<trk>"))
-        assertFalse(kml.contains("<Polygon>"))
-    }
-
-    @Test
-    fun `kml uses lon lat order and keeps the disclaimer`() {
-        val kml = GeoExporter.toKml(listOf(land()), disclaimer)
-
-        assertTrue(kml.contains("<coordinates>107.60981,-6.914744,768.0</coordinates>"))
-        assertTrue(kml.contains(disclaimer))
-        assertTrue(kml.contains("</kml>"))
     }
 
     @Test

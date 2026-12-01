@@ -38,10 +38,11 @@ enum class ExportFormat(val mimeType: String, val extension: String) {
     CSV("text/csv", "csv"),
     PDF("application/pdf", "pdf"),
 
-    // Neither MIME type is registered with IANA, but these are the strings
+    // None of these MIME types is registered with IANA, but they are the strings
     // mapping apps actually filter on when picking a file.
     GPX("application/gpx+xml", "gpx"),
-    KML("application/vnd.google-earth.kml+xml", "kml")
+    KML("application/vnd.google-earth.kml+xml", "kml"),
+    KMZ("application/vnd.google-earth.kmz", "kmz")
 }
 
 fun Land.toExportJson() = LandExportJson(

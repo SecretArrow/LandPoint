@@ -43,7 +43,7 @@
     <!-- Kisi kartu tab Alat (docs/IMPLEMENTATION_PLAN.md Fase 5, butir 2).
          Ringkasan satu baris memang sengaja: kartunya pintu, bukan dasbor. -->
     <string name="tools_export_title">Ekspor</string>
-    <string name="tools_export_summary">CSV, GPX, KML — dan PDF per bidang</string>
+    <string name="tools_export_summary">CSV, GPX, KML, KMZ — dan PDF per bidang</string>
     <string name="tools_backup_title">Cadangan</string>
     <string name="tools_backup_summary">Satu berkas berisi seluruh catatan dan foto, bisa dikunci sandi</string>
     <string name="tools_restore_title">Pulihkan</string>
@@ -468,6 +468,7 @@
     <string name="settings_export_pdf">Ekspor laporan PDF</string>
     <string name="settings_export_gpx">Ekspor GPX (aplikasi GPS)</string>
     <string name="settings_export_kml">Ekspor KML (Google Earth)</string>
+    <string name="settings_export_kmz">Ekspor KMZ (Google Earth, zip)</string>
     <string name="settings_section_offline">Peta luring</string>
     <string name="settings_offline_explainer">Ada dua cara bekerja tanpa sinyal. Unduh satu area peta jalan langsung dari dalam aplikasi, atau tambahkan berkas peta .pmtiles yang sudah Anda miliki — yang ini digambar di HP Anda dan sama sekali tidak memakai kuota.</string>
     <string name="settings_offline_areas">Area yang sudah diunduh</string>

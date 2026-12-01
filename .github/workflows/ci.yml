@@ -225,19 +225,43 @@ jobs:
 
       # Robolectric fetches the android-all SDK jars at test-run time, outside
       # Gradle's dependency graph, so setup-gradle's cache never holds them.
-      # They land in the Maven-local repository and Maven Central intermittently
-      # answers the runner IP pool with HTTP 429, killing the suite at its first
-      # fetch. Cache the fetch directory between runs (the key is stable across
-      # branches, so PR runs inherit develop's cache) and point the fetcher at a
-      # mirror that serves the runner pool when the cache is cold. The mirror
-      # property only exists when the env var is set — see the Test-task block
-      # in app/build.gradle.kts.
+      # Maven Central intermittently answers the runner IP pool with HTTP 429,
+      # and a mirror transfer of the ~500 MB jar set has been observed crawling
+      # quietly for forty minutes inside Robolectric's silent fetcher — the
+      # first develop run to need the jars timed out on exactly that. So the
+      # jars move out of Robolectric's hands entirely: this step downloads the
+      # three the suite pins (SDK 28, 34, 35 — SplashThemeTest/StartupTest and
+      # the screenshot @Configs) into the Maven-local layout Robolectric reads,
+      # with curl's retry/backoff and visible progress, Maven Central first and
+      # the mirror as fallback; an actions/cache then keeps them between runs
+      # so the download is a once-per-infra event, and ROBOLECTRIC_MIRROR (see
+      # the Test-task block in app/build.gradle.kts) still stands behind
+      # everything for any jar this list missed.
       - name: Cache Robolectric android-all jars
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-android-all-${{ runner.os }}-4.14.1
           restore-keys: robolectric-android-all-${{ runner.os }}
+
+      - name: Pre-fetch the Robolectric android-all jars
+        run: |
+          base="org/robolectric/android-all-instrumented"
+          for v in 9-robolectric-4913185-2-i7 14-robolectric-10818077-i7 15-robolectric-12650502-i7; do
+            f="$HOME/.m2/repository/$base/$v/android-all-instrumented-$v.jar"
+            if [ -s "$f" ]; then
+              echo "$v already present"
+              continue
+            fi
+            mkdir -p "$(dirname "$f")"
+            curl -fsSL --retry 8 --retry-all-errors --retry-delay 5 -C - \
+              "https://repo1.maven.org/maven2/$base/$v/android-all-instrumented-$v.jar" \
+              -o "$f" || \
+            curl -fsSL --retry 8 --retry-all-errors --retry-delay 5 -C - \
+              "https://maven.aliyun.com/repository/public/$base/$v/android-all-instrumented-$v.jar" \
+              -o "$f"
+            ls -la "$f"
+          done
 
       - name: Run unit tests and coverage
         env:

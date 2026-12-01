@@ -475,6 +475,10 @@
     <string name="settings_offline_add">Tambah berkas peta (.pmtiles)</string>
     <string name="settings_offline_get">Cara membuat berkas peta sendiri</string>
     <string name="settings_offline_get_hint">Satu berkas .pmtiles memuat seluruh wilayah. Dokumentasi Protomaps menjelaskan cara memotongnya untuk daerah Anda lalu memindahkannya ke HP.</string>
+    <string name="settings_auto_prefetch_tiles">Pra-ambil otomatis tile luring di Wi-Fi</string>
+    <string name="settings_auto_prefetch_tiles_hint">Saat terhubung Wi-Fi dengan baterai minimal %1$d%%, ambil tile peta di sekitar persil Anda setiap 12 jam agar siap dipakai luring. Tidak ada unduhan pada data seluler atau baterai lemah.</string>
+    <string name="settings_prefetch_refresh_now">Segarkan tile luring sekarang</string>
+    <string name="settings_prefetch_refresh_done">Segarkan tile diantrekan. Akan berjalan saat gerbang Wi-Fi dan baterai terpenuhi.</string>
     <string name="settings_offline_kind_vector">Peta vektor, digambar di perangkat ini</string>
     <string name="settings_offline_kind_raster">Arsip tile</string>
     <string name="settings_offline_kind_unreadable">Rusak — tidak bisa digambar</string>

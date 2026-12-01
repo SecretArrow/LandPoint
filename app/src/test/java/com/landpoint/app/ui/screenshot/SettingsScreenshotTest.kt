@@ -105,7 +105,8 @@ class SettingsScreenshotTest {
             archiveStore = container.archiveStore,
             downloads = container.offlineDownloads,
             strings = container.strings,
-            pendingDeletes = PendingDeletes(repository)
+            pendingDeletes = PendingDeletes(repository),
+            appContext = context
         )
     }
 

@@ -610,6 +610,16 @@
     <string name="settings_app_lock_unavailable">Atur dulu kunci layar atau sidik jari di HP ini.</string>
     <string name="settings_secure_screen">Cegah tangkapan layar</string>
     <string name="settings_secure_screen_hint">Aplikasi tidak muncul di pratinjau aplikasi terkini, serta tangkapan dan rekaman layar dicegah.</string>
+    <!-- Laporan kerusakan bersifat opt-in: nonaktif secara bawaan, dan baris ini
+         hanya aktif pada build yang menyertakan endpoint (lihat
+         docs/DECISIONS.md ADR-011). Isi laporan disebutkan utuh agar pilihannya
+         terinformasi. -->
+    <string name="settings_crash_reports">Laporan kerusakan</string>
+    <string name="settings_crash_reports_hint">Nonaktif secara bawaan. Saat aktif, sebuah kerusakan mengirim catatan singkat — jejak error (stack trace) beserta versi aplikasi dan versi Android. Tidak ada data dari catatan lahan, foto, atau data lain di HP ini.</string>
+    <string name="settings_crash_reports_no_endpoint">Build ini belum dikonfigurasi dengan endpoint laporan kerusakan, jadi laporan tetap nonaktif.</string>
+    <!-- Toast yang ACRA tampilkan saat kerusakan ditangani: satu baris, tanpa
+         tombol, agar pekerjaan di lapangan terganggu sesedikit mungkin. -->
+    <string name="crash_report_toast">Mengirim laporan kerusakan…</string>
     <string name="lock_title">LandPoint terkunci</string>
     <string name="lock_message">Buka kunci untuk melihat data tanah Anda.</string>
     <string name="lock_unlock">Buka kunci</string>

@@ -23,6 +23,13 @@ val keystoreProps = Properties().apply {
     if (keystorePropsFile.exists()) keystorePropsFile.inputStream().use { load(it) }
 }
 
+// The crash-report collector's URL (ADR-011), passed as -PacraEndpoint=... by
+// the maintainer's own release invocation. Empty by default, so ordinary builds
+// carry the reporting code with no destination and the Settings switch stays
+// disabled with a note saying why — nobody can be opted into a collector they
+// cannot see the address of.
+val acraEndpoint = (project.findProperty("acraEndpoint") as String?) ?: ""
+
 android {
     namespace = "com.landpoint.app"
     compileSdk = 35
@@ -38,6 +45,9 @@ android {
         versionName = (project.findProperty("lpVersionName") as String?) ?: "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resourceConfigurations += listOf("en", "in")
+        // Opt-in crash reporting (ADR-011). Read by CrashReporting, which keeps
+        // ACRA uninitialised while this is blank.
+        buildConfigField("String", "ACRA_ENDPOINT", "\"$acraEndpoint\"")
     }
 
     signingConfigs {
@@ -219,6 +229,16 @@ dependencies {
     // androidx.fragment, which is why MainActivity is a FragmentActivity.
     implementation(libs.androidx.biometric)
     implementation(libs.coil.compose)
+
+    // Opt-in crash reporting (ADR-011). The smallest ACRA surface that can send
+    // a minimal report to a user-configured endpoint: the core engine, the HTTP
+    // sender, and the toast plugin. No dialog or notification plugin — a crash
+    // announces itself with one toast and nothing else. What goes into the
+    // report is restricted in CrashReporting; here only the artifacts are fixed.
+    implementation(libs.acra.core)
+    implementation(libs.acra.http)
+    implementation(libs.acra.toast)
+
     // The map engine. Vector tiles, a style JSON the app can generate and store
     // locally, and an offline region downloader — all without an API key and
     // without Google Play Services.

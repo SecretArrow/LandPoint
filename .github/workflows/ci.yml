@@ -348,6 +348,12 @@ jobs:
             avd-target: default
             avd-api: 30
             flows: "01-record-land-manual-coordinates 02-search-filter 03-export-csv 04-backup-restore 05-owner-add 06-recently-deleted"
+            # Dash — the runner's /bin/sh — rejects an empty command between
+            # semicolons (`done; ; FLOWS2` is a Syntax error there even though
+            # bash takes it), so the phone carries a literal no-op instead of
+            # an empty field.
+            between-flows: "true"
+            flows-after-rotate: ""
           - profile: pixel-fold
             # Passed to avdmanager as --device pixel_fold. Two inputs are
             # deliberately NOT the phone's:
@@ -367,18 +373,23 @@ jobs:
             avd-profile: pixel_fold
             avd-target: google_apis
             avd-api: 34
-            flows: "08-foldable-single-pane"
+            flows: "08-foldable-two-pane"
             # Run between the first loop and its exit, on the same shell line
             # (the runner runs each line as its own shell, so nothing written
-            # on one line survives to the next). Maestro's OSS CLI has no
-            # orientation command at the version this job installs — an attempt
-            # to parse setOrientation failed — so the landscape phase of the
-            # fold check is reached by rotating the emulator with adb between
-            # the two flows: lock auto-rotation so the rotation sticks, rotate,
-            # give the activity a moment to land at its new width, then run
-            # the two-pane flow. Empty for the phone, which needs no rotation.
-            between-flows: 'adb shell settings put system accelerometer_rotation 0; adb emu rotate; sleep 6'
-            flows-after-rotate: "08-foldable-two-pane"
+            # on one line survives to the next). Two facts drive this command:
+            #
+            # - the pixel_fold AVD's natural orientation is the WIDE one — the
+            #   real device's inner display reports as natural landscape — so
+            #   the emulator boots into 841dp and phase one is the two-pane
+            #   check; the narrow contract is the one that needs help.
+            # - `adb emu rotate` did not move a foldable-profile display out
+            #   of its natural orientation (the run after the rotate still saw
+            #   the two-pane window), so the width change goes through density
+            #   instead: 2208 px at 480dpi is 736dp — under the 840dp two-pane
+            #   gate, over the 600dp rail gate — and `wm density` recreates
+            #   the activity with the new screenWidthDp deterministically.
+            between-flows: 'adb shell wm density 480; sleep 6'
+            flows-after-rotate: "08-foldable-single-pane"
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

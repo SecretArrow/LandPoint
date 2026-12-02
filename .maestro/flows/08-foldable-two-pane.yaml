@@ -53,6 +53,29 @@ tags:
     commands:
       - tapOn: '^(Skip|Lewati)$'
 
+# The cold AVD can raise ANOTHER "Pixel Launcher isn't responding" dialog
+# after the introduction was skipped — the 2026-12-02 push run lost both
+# attempts exactly there: the failure hierarchy holds the launcher home
+# screen with the ANR dialog over it and no LandPoint window at all, so the
+# empty-state assert ran against the launcher for its whole 15s window. The
+# dismissal at the top of the flow only covers the dialog that precedes the
+# skip; this second pass covers the one that follows it. Bring the app back
+# to the foreground first (the ANR storm can leave the launcher up), then
+# dismiss whatever dialog the re-foregrounding raises, and re-skip if the
+# re-foregrounding resurrected the introduction — every step conditional, so
+# a run where none of this happened is unchanged.
+- launchApp
+- runFlow:
+    when:
+      visible: '^Wait$'
+    commands:
+      - tapOn: '^Wait$'
+- runFlow:
+    when:
+      visible: '^(Skip|Lewati)$'
+    commands:
+      - tapOn: '^(Skip|Lewati)$'
+
 # The two-pane contract, part one: the list half AND the nothing-chosen
 # placeholder are both on screen at once — the same pair of assertions flow 07
 # makes at its 1280dp window, made here at the fold's own 841dp. On a

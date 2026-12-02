@@ -13,11 +13,14 @@ import com.landpoint.app.R
  * a recorded corner against something they can see rather than against a
  * coordinate they have to trust.
  *
- * Four modes, and each one names its source on screen because each licence says
+ * Five modes, and each one names its source on screen because each licence says
  * to:
  *
- *  - [STREET] OpenStreetMap's standard tiles, the app's default. Names, roads,
- *    buildings; the lightest on data.
+ *  - [STREET] OpenFreeMap's vector rendering of OpenStreetMap's data, the app's
+ *    default. Names, roads, buildings; the lightest on data.
+ *  - [OSM] OpenStreetMap's own raster tiles. The map as its volunteers drew it,
+ *    on the servers those volunteers pay for — see [OSM]'s summary string, which
+ *    is honest about what choosing it costs them.
  *  - [SATELLITE] Esri's World Imagery. The one that shows the ground itself.
  *    Recent enough to recognise a plot, old enough that a new fence may be
  *    missing — see [SATELLITE]'s summary string, which says so to the user.
@@ -62,6 +65,24 @@ enum class BasemapMode(
         // a field with no signal is squarely within what it is offered for.
         // Attribution is the one condition, and it is on every screen.
         allowsOfflineDownload = true
+    ),
+    OSM(
+        key = "osm",
+        labelRes = R.string.basemap_osm,
+        summaryRes = R.string.basemap_osm_summary,
+        attributionRes = R.string.map_attribution_osm,
+        tintForNight = true,
+        needsNetwork = true,
+        // OSM's own tile servers are paid for out of donations, and their tile
+        // usage policy (operations.osmfoundation.org/policies/tiles) forbids
+        // offline caching and bulk downloading outright — this app, which stores
+        // land records in the field, is exactly the "heavy app" that policy is
+        // written against. So no offline downloads from here, and the refusal
+        // string says so rather than leaving a greyed-out button to read as a
+        // bug. Anyone who needs OSM's cartography offline gets it honestly:
+        // OpenFreeMap's rendering of the same data, which permits it.
+        allowsOfflineDownload = false,
+        offlineRefusalRes = R.string.offline_refused_osm
     ),
     SATELLITE(
         key = "satellite",

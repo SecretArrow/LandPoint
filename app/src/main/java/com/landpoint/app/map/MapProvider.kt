@@ -186,8 +186,35 @@ object MapProviders {
         maxZoom = 19.0
     )
 
+    /**
+     * OpenStreetMap's own raster tiles: the standard slippy map, drawn as its
+     * volunteers drew it.
+     *
+     * OSM's tile usage policy asks for exactly this kind of use — an
+     * interactive map in a free app — and forbids the other kind (caching,
+     * bulk download), which [BasemapMode.OSM] already enforces. What that policy
+     * also asks is a valid HTTP User-Agent and modest load, so no subdomain
+     * rotation is done here: `tile.openstreetmap.org` is anycast, spreads load
+     * itself, and the fixed form is what the foundation's own examples use.
+     *
+     * The tiles stop at 19 and the camera does not. Raster is simply enlarged
+     * past its last tile, the same deal the imagery offers — a soft picture of
+     * the right street beats a refusal to go closer.
+     */
+    private val osm = MapProvider(
+        mode = BasemapMode.OSM,
+        tiles = TileSpec.RasterXyz(
+            templates = listOf("https://tile.openstreetmap.org/{z}/{x}/{y}.png"),
+            tileSize = 256,
+            attribution = "© OpenStreetMap contributors",
+            sourceMaxZoom = 19.0
+        ),
+        minZoom = 0.0,
+        maxZoom = DEEPEST_ZOOM
+    )
+
     /** Every style that does not depend on the user having imported anything. */
-    val builtIn: List<MapProvider> = listOf(street, satellite, terrain)
+    val builtIn: List<MapProvider> = listOf(street, osm, satellite, terrain)
 
     /**
      * The provider to draw with, from what the user chose and what is on the device.
@@ -212,6 +239,7 @@ object MapProviders {
      */
     fun of(mode: BasemapMode, archive: ImportedArchiveSpec?): MapProvider? = when (mode) {
         BasemapMode.STREET -> street
+        BasemapMode.OSM -> osm
         BasemapMode.SATELLITE -> satellite
         BasemapMode.TERRAIN -> terrain
         BasemapMode.IMPORTED -> archive?.let { spec ->

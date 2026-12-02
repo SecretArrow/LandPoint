@@ -37,6 +37,24 @@ tags:
     commands:
       - tapOn: '^(Skip|Lewati)$'
 
+# Same second-pass ANR handling as 08a documents: the density change plus the
+# cold AVD can raise the "Pixel Launcher isn't responding" dialog after this
+# phase's opening conditionals ran, leaving the launcher — not the app — under
+# the 15s row assert. Re-foreground the app, dismiss whatever the
+# re-foregrounding raises, and re-skip if the introduction came back; every
+# step conditional, so a clean run is unchanged.
+- launchApp
+- runFlow:
+    when:
+      visible: '^Wait$'
+    commands:
+      - tapOn: '^Wait$'
+- runFlow:
+    when:
+      visible: '^(Skip|Lewati)$'
+    commands:
+      - tapOn: '^(Skip|Lewati)$'
+
 # The single-pane contract at 736dp: the record's row is on screen (the list
 # half occupies the whole window), and the nothing-chosen placeholder — the
 # two-pane layout's second half — is NOT. The placeholder exists only inside

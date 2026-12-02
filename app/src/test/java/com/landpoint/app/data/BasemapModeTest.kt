@@ -1,5 +1,6 @@
 package com.landpoint.app.data
 
+import com.landpoint.app.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -39,7 +40,7 @@ class BasemapModeTest {
         assertEquals(keys.size, keys.toSet().size)
         // Spelled out rather than derived: these strings sit in a DataStore file
         // on the user's phone, so renaming one silently resets their choice.
-        assertEquals(listOf("street", "satellite", "terrain", "imported"), keys)
+        assertEquals(listOf("street", "osm", "satellite", "terrain", "imported"), keys)
     }
 
     @Test
@@ -88,16 +89,18 @@ class BasemapModeTest {
         assertFalse(BasemapMode.TERRAIN.tintForNight)
         // Drawn maps are a different matter — they are line art on pale ground.
         assertTrue(BasemapMode.STREET.tintForNight)
+        assertTrue(BasemapMode.OSM.tintForNight)
         assertTrue(BasemapMode.IMPORTED.tintForNight)
     }
 
     @Test
     fun `only the street tiles may be saved for offline use`() {
-        // A licence decision, not a technical one: all three online sources could
+        // A licence decision, not a technical one: all four online sources could
         // be downloaded, and only one of them permits it. Spelled out per mode so
         // that adding a source cannot quietly inherit permission it was never
         // granted.
         assertTrue(BasemapMode.STREET.allowsOfflineDownload)
+        assertFalse(BasemapMode.OSM.allowsOfflineDownload)
         assertFalse(BasemapMode.SATELLITE.allowsOfflineDownload)
         assertFalse(BasemapMode.TERRAIN.allowsOfflineDownload)
         // Nothing to download — it is already a file on the phone.
@@ -113,5 +116,25 @@ class BasemapModeTest {
         }
         // And the one that can be downloaded has nothing to explain.
         assertNull(BasemapMode.STREET.offlineRefusalRes)
+    }
+
+    @Test
+    fun `the openstreetmap tiles are the map as its own servers draw it`() {
+        // The fifth style: OSM's raster tiles, alongside OpenFreeMap's vector
+        // rendering of the same data. It is a network source like the rest, and
+        // the OSM foundation's tile policy — not a technical limit — is what
+        // keeps it out of offline downloads.
+        assertEquals(BasemapMode.OSM, BasemapMode.fromKey("osm"))
+        assertEquals(R.string.basemap_osm, BasemapMode.OSM.labelRes)
+        assertEquals(R.string.basemap_osm_summary, BasemapMode.OSM.summaryRes)
+        // OSM's own attribution line, the same string the street map already
+        // carries for the same data.
+        assertEquals(R.string.map_attribution_osm, BasemapMode.OSM.attributionRes)
+        assertFalse(BasemapMode.OSM.allowsOfflineDownload)
+        assertNotNull(BasemapMode.OSM.offlineRefusalRes)
+        assertEquals(R.string.offline_refused_osm, BasemapMode.OSM.offlineRefusalRes)
+        assertTrue(BasemapMode.OSM.needsNetwork)
+        // A light drawn map, so the night recolouring is honest here.
+        assertTrue(BasemapMode.OSM.tintForNight)
     }
 }

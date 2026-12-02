@@ -521,6 +521,7 @@
     <string name="coord_format_dms">Derajat, menit, detik (6°54\'53\"S)</string>
 
     <string name="settings_section_area_unit">Satuan luas</string>
+    <string name="settings_section_map_source">Sumber peta</string>
     <string name="area_unit_sqm">Meter persegi (m²)</string>
     <string name="area_unit_are">Are (1 are = 100 m²)</string>
     <string name="area_unit_hectare">Hektare (ha)</string>
@@ -661,6 +662,8 @@
     <string name="map_style_note">Citra udara adalah gambar permukaan tanah pada satu hari, bukan hasil ukur. Pakai untuk mengenali lokasinya — jangan sebagai bukti letak batas.</string>
     <string name="basemap_street">Peta jalan</string>
     <string name="basemap_street_summary">Jalan, nama tempat, dan bangunan. Perlu koneksi.</string>
+    <string name="basemap_osm">OpenStreetMap</string>
+    <string name="basemap_osm_summary">Tile OpenStreetMap standar — peta yang digambar para sukarelawannya. Perlu koneksi.</string>
     <string name="basemap_satellite">Satelit</string>
     <string name="basemap_satellite_summary">Foto udara — sawah, atap, dan pohon apa adanya. Paling tajam di area kota; lebih dekat dari citra yang ada, gambarnya hanya diperbesar, sehingga bar skala tetap mencapai 2 m. Perlu koneksi.</string>
     <string name="basemap_terrain">Rupa bumi</string>
@@ -672,6 +675,7 @@
          download control: a control that is off for no stated reason reads as a bug. -->
     <string name="offline_refused_satellite">Esri tidak mengizinkan citranya disimpan untuk dipakai offline. Untuk punya foto udara tanpa sinyal, impor arsip yang Anda berhak simpan.</string>
     <string name="offline_refused_terrain">OpenTopoMap dijalankan sukarelawan dan ketentuannya tidak mengizinkan pengunduhan tile secara massal.</string>
+    <string name="offline_refused_osm">Server tile OpenStreetMap dibiayai donasi dan ketentuannya tidak mengizinkan tile-nya disimpan untuk dipakai offline. Untuk peta OpenStreetMap tanpa sinyal, simpan peta jalan saja — datanya sama, digambar oleh penyedia yang mengizinkannya.</string>
     <string name="offline_refused_imported">Peta ini sudah ada di HP Anda.</string>
     <!-- Floating map controls. -->
     <string name="map_zoom_in">Perbesar</string>

@@ -72,12 +72,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -92,6 +93,7 @@ import com.landpoint.app.location.FixQuality
 import com.landpoint.app.ui.components.rememberCameraPermission
 import com.landpoint.app.ui.components.rememberLocationPermission
 import com.landpoint.app.ui.components.rememberNotificationPermission
+import com.landpoint.app.ui.theme.LocalLandColors
 import com.landpoint.app.util.AreaFormat
 import com.landpoint.app.util.BoundaryEdits
 import com.landpoint.app.util.GeoPoint
@@ -400,7 +402,8 @@ fun LandEditScreen(
                     Text(
                         stringResource(
                             if (state.isEdit) R.string.edit_title_edit else R.string.edit_title_new
-                        )
+                        ),
+                        modifier = Modifier.semantics { heading() }
                     )
                 },
                 navigationIcon = {
@@ -801,13 +804,22 @@ private fun CoordinateSection(
     }
 }
 
-/** Colour-coded so the fix quality reads at a glance, with the word as backup. */
+/**
+ * Colour-coded so the fix quality reads at a glance, with the word as backup.
+ *
+ * The four steps come from the semantic tokens ([LocalLandColors]) — success,
+ * fair, warning, error — so the ramp survives both themes and lives where the
+ * design system owns it. The old literals (#2E7D32 / #558B2F / #EF6C00) were
+ * light-theme values drawn unchanged on a dark surface, where the green pair
+ * fell below WCAG AA for text (the a11y audit, area 3).
+ */
 @Composable
 private fun QualityChip(quality: FixQuality) {
+    val landColors = LocalLandColors.current
     val (labelRes, colour) = when (quality) {
-        FixQuality.EXCELLENT -> R.string.edit_quality_excellent to Color(0xFF2E7D32)
-        FixQuality.GOOD -> R.string.edit_quality_good to Color(0xFF558B2F)
-        FixQuality.FAIR -> R.string.edit_quality_fair to Color(0xFFEF6C00)
+        FixQuality.EXCELLENT -> R.string.edit_quality_excellent to landColors.success
+        FixQuality.GOOD -> R.string.edit_quality_good to landColors.fair
+        FixQuality.FAIR -> R.string.edit_quality_fair to landColors.warning
         FixQuality.POOR -> R.string.edit_quality_poor to MaterialTheme.colorScheme.error
     }
     Text(
@@ -1136,7 +1148,13 @@ private fun OverlapWarningCard(overlaps: List<ParcelOverlapHit>, onDismiss: () -
                     )
                 }
             }
-            IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+            // No size override: a plain IconButton keeps Material's 48dp touch
+            // target. The old `Modifier.size(32.dp)` sat outside the button's
+            // own minimum-interactive modifier and quietly clamped the whole
+            // button — icon, ripple and hit area — to 32dp, below every touch
+            // target guideline (a11y audit, area 2). The 18dp glyph is the
+            // visual; the target is the button.
+            IconButton(onClick = onDismiss) {
                 Icon(
                     Icons.Filled.Close,
                     contentDescription = stringResource(R.string.boundary_overlap_dismiss),

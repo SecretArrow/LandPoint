@@ -24,7 +24,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -37,6 +36,7 @@ import com.landpoint.app.location.FixSource
 import com.landpoint.app.location.LocationTelemetry
 import com.landpoint.app.location.SignalStrength
 import com.landpoint.app.location.TrackingState
+import com.landpoint.app.ui.theme.LocalLandColors
 import com.landpoint.app.util.GeoUtils
 import com.landpoint.app.util.Localization
 import java.text.SimpleDateFormat
@@ -303,14 +303,20 @@ private fun Readout(labelRes: Int, value: String) {
  * unreadable to a user who cannot tell green from amber, and the words are already
  * there. It earns its place by being findable without reading — the one thing on the
  * panel a glance can take in.
+ *
+ * Colours come from the semantic tokens ([LocalLandColors]), not literals: the
+ * old hard-coded ramp (#EF6C00 / #558B2F / #2E7D32) was frozen at its light-theme
+ * values, so a dark panel drew dark green on dark surface and failed contrast —
+ * and it duplicated what Color.kt already owned (the a11y audit, area 3).
  */
 @Composable
 private fun SignalDot(strength: SignalStrength) {
+    val landColors = LocalLandColors.current
     val colour = when (strength) {
         SignalStrength.NONE -> MaterialTheme.colorScheme.error
-        SignalStrength.WEAK -> Color(0xFFEF6C00)
-        SignalStrength.FAIR -> Color(0xFF558B2F)
-        SignalStrength.STRONG -> Color(0xFF2E7D32)
+        SignalStrength.WEAK -> landColors.warning
+        SignalStrength.FAIR -> landColors.fair
+        SignalStrength.STRONG -> landColors.success
     }
     // A drawn shape rather than a Surface or an Icon: it carries no text and needs
     // no elevation, and either of those would put a focusable, unlabelled node in

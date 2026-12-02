@@ -32,6 +32,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.landpoint.app.R
@@ -123,7 +125,7 @@ fun ToolsScreen(
     onOpenOwners: () -> Unit
 ) {
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_tools)) }) }
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_tools), modifier = Modifier.semantics { heading() }) }) }
     ) { padding ->
         // Adaptive cells: one column holds a card at 160dp, so the grid is two
         // cards wide on the narrowest supported phone and grows columns on

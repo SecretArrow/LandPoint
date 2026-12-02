@@ -32,6 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -80,7 +82,7 @@ fun HelpCenterScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.help_title)) },
+                title = { Text(stringResource(R.string.help_title), modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -158,7 +160,11 @@ private fun HelpBlockView(block: HelpBlock) {
                 2 -> MaterialTheme.typography.titleLarge
                 else -> MaterialTheme.typography.titleMedium
             },
-            modifier = Modifier.padding(top = Spacing.sm)
+            // A help page is long; heading semantics is what lets TalkBack jump
+            // between its sections instead of walking every paragraph.
+            modifier = Modifier
+                .padding(top = Spacing.sm)
+                .semantics { heading() }
         )
 
         is HelpBlock.Paragraph -> Text(

@@ -252,10 +252,18 @@ interface LandDao {
     @Insert
     suspend fun insertAudit(entry: AuditEntity)
 
-    @Query("SELECT * FROM audit_log ORDER BY timestamp DESC LIMIT :limit")
+    // `id DESC` is the tie-breaker: entries written within the same wall-clock
+    // millisecond (three owner edits in a tight loop, say) carry an equal
+    // timestamp, and without a deterministic second key SQLite's order among
+    // them is undefined — the audit trail visibly reordered itself between
+    // runs and the "newest first" contract was only probabilistic. The
+    // autoincrement rowid strictly increases with every insert, so `id DESC`
+    // ranks same-millisecond entries by reverse insertion order, which IS
+    // newest first.
+    @Query("SELECT * FROM audit_log ORDER BY timestamp DESC, id DESC LIMIT :limit")
     fun observeAudit(limit: Int = 200): Flow<List<AuditEntity>>
 
-    @Query("SELECT * FROM audit_log WHERE entity_type = :type AND entity_id = :id ORDER BY timestamp DESC LIMIT :limit")
+    @Query("SELECT * FROM audit_log WHERE entity_type = :type AND entity_id = :id ORDER BY timestamp DESC, id DESC LIMIT :limit")
     fun observeAuditFor(type: String, id: String, limit: Int = 100): Flow<List<AuditEntity>>
 
     @Query("DELETE FROM audit_log")

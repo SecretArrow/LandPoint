@@ -66,6 +66,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.landpoint.app.BuildConfig
 import com.landpoint.app.R
 import com.landpoint.app.crash.CrashReporting
+import com.landpoint.app.data.BasemapMode
 import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.data.db.DatabaseStorage
 import com.landpoint.app.data.export.BackupManager
@@ -249,6 +250,18 @@ fun SettingsScreen(
                     selected = state.areaUnit,
                     label = { stringResource(it.labelRes) },
                     onSelect = viewModel::setAreaUnit
+                )
+            }
+
+            // The same choice the map screens offer behind their layers button,
+            // as a section rather than a sheet. Someone who has never opened the
+            // map tab has no other way to find the option — and the choice outlives
+            // the screen it was made on, since every map reads the same preference.
+            SettingsSection(stringResource(R.string.settings_section_map_source)) {
+                BasemapOptionGroup(
+                    selected = state.basemap,
+                    hasVectorMap = state.hasVectorMap,
+                    onSelect = viewModel::setBasemap
                 )
             }
 
@@ -831,6 +844,59 @@ private fun <T> OptionGroup(options: List<T>, selected: T, label: @Composable (T
                     onClick = { onSelect(option) }
                 )
                 Text(label(option), style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+    }
+}
+
+/**
+ * The basemap choice as a settings section, drawn the way the map screens' sheet
+ * draws it: a radio button, a label, and the sentence that tells the styles
+ * apart — which one shows the ground, which one works with no signal.
+ *
+ * Each style's summary answers "why would I pick this", which [OptionGroup]'s bare
+ * labels cannot; a summary is the reason this is its own group rather than a
+ * second use of that one.
+ *
+ * [BasemapMode.IMPORTED] is listed even when no map has been imported — the same
+ * deal the sheet offers — because a user who has never imported one has no other
+ * way to find out the option exists; it is simply disabled, and its line says
+ * what to do about that instead of describing a map that is not there.
+ */
+@Composable
+private fun BasemapOptionGroup(selected: BasemapMode, hasVectorMap: Boolean, onSelect: (BasemapMode) -> Unit) {
+    Column(modifier = Modifier.selectableGroup()) {
+        BasemapMode.entries.forEach { mode ->
+            val available = mode != BasemapMode.IMPORTED || hasVectorMap
+            // The label dims rather than the row disappearing: off but present
+            // reads as a setting to come back to; absent reads as a bug.
+            val labelColour =
+                if (available) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                // Null onClick: the whole row is the target, and a radio button
+                // with its own would be a second, smaller one inside it.
+                RadioButton(selected = mode == selected, onClick = null, enabled = available)
+                Column {
+                    Text(
+                        stringResource(mode.labelRes),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = labelColour
+                    )
+                    Text(
+                        stringResource(
+                            if (available) mode.summaryRes else R.string.basemap_imported_missing
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }

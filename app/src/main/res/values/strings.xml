@@ -538,6 +538,7 @@
     <string name="coord_format_dms">Degrees, minutes, seconds (6°54\'53\"S)</string>
 
     <string name="settings_section_area_unit">Area unit</string>
+    <string name="settings_section_map_source">Map source</string>
     <string name="area_unit_sqm">Square metres (m²)</string>
     <string name="area_unit_are">Are (1 are = 100 m²)</string>
     <string name="area_unit_hectare">Hectares (ha)</string>
@@ -683,6 +684,8 @@
     <string name="map_style_note">Aerial imagery shows the ground as a camera saw it on one day. Use it to recognise the place — never as evidence of where a boundary runs.</string>
     <string name="basemap_street">Street map</string>
     <string name="basemap_street_summary">Roads, place names and buildings. Needs a connection.</string>
+    <string name="basemap_osm">OpenStreetMap</string>
+    <string name="basemap_osm_summary">The standard OpenStreetMap tiles — the map as drawn by its volunteers. Needs a connection.</string>
     <string name="basemap_satellite">Satellite</string>
     <string name="basemap_satellite_summary">Aerial photographs — fields, roofs and trees as they are. Sharpest over towns; closer in than the photographs go they are simply enlarged, so the scale bar still reaches 2 m. Needs a connection.</string>
     <string name="basemap_terrain">Terrain</string>
@@ -694,6 +697,7 @@
          download control: a control that is off for no stated reason reads as a bug. -->
     <string name="offline_refused_satellite">Esri does not permit its imagery to be stored for offline use. To have photographs without a signal, import an archive you are licensed to hold.</string>
     <string name="offline_refused_terrain">OpenTopoMap is run by volunteers and its terms do not permit downloading tiles in bulk.</string>
+    <string name="offline_refused_osm">OpenStreetMap\'s tile servers are funded by donations and their policy does not permit caching their tiles for offline use. For OpenStreetMap\'s map without a signal, save the street map instead — the same data, drawn by a host that allows it.</string>
     <string name="offline_refused_imported">This map is already on your phone.</string>
     <!-- Floating map controls. -->
     <string name="map_zoom_in">Zoom in</string>

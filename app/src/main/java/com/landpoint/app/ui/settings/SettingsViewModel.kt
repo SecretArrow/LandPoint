@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.landpoint.app.PendingDeletes
 import com.landpoint.app.R
+import com.landpoint.app.data.BasemapMode
 import com.landpoint.app.data.LandRepository
 import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.data.db.DatabaseCipher
@@ -18,6 +19,7 @@ import com.landpoint.app.data.export.PdfExporter
 import com.landpoint.app.map.offline.ArchiveStore
 import com.landpoint.app.map.offline.CopyFailed
 import com.landpoint.app.map.offline.Damaged
+import com.landpoint.app.map.offline.MapKind
 import com.landpoint.app.map.offline.OfflineArchive
 import com.landpoint.app.map.offline.OfflineDownloadCoordinator
 import com.landpoint.app.map.offline.PmtilesResult
@@ -42,6 +44,20 @@ data class SettingsUiState(
     val coordFormat: SettingsRepository.CoordFormat = SettingsRepository.CoordFormat.DECIMAL,
     val units: SettingsRepository.Units = SettingsRepository.Units.METRIC,
     val areaUnit: SettingsRepository.AreaUnit = SettingsRepository.AreaUnit.SQM,
+    /**
+     * Which map the screens draw, resolved against what is on the device — the
+     * same answer [com.landpoint.app.ui.components.MapPrefsViewModel] gives the
+     * map screens, read here so Settings can offer the same choice as a section
+     * rather than only a sheet. Resolved (never null) so the section's radio
+     * buttons have a truth to show even before the stored preference emits.
+     */
+    val basemap: BasemapMode = BasemapMode.STREET,
+    /**
+     * Whether an imported vector map exists, which decides if [BasemapMode.IMPORTED]
+     * can be picked at all. Derived from the offline archives already listed in this
+     * state rather than a second read of the same directory.
+     */
+    val hasVectorMap: Boolean = false,
     val privacy: SettingsRepository.Privacy = SettingsRepository.Privacy(),
     val duplicateStrategy: DuplicateStrategy = DuplicateStrategy.SKIP,
     /** Set while a password-protected archive is waiting to be unlocked. */
@@ -78,13 +94,34 @@ data class RestorePrompt(val uri: Uri, val wrong: Boolean = false)
 private data class TaskState(val busy: Boolean, val message: String?, val strategy: DuplicateStrategy, val restorePrompt: RestorePrompt?)
 
 /** Offline map state, read off the filesystem rather than from a Flow. */
-private data class OfflineState(val archives: List<OfflineArchive> = emptyList(), val archiveBytes: Long = 0, val downloadedAreas: Int = 0)
+private data class OfflineState(
+    val archives: List<OfflineArchive> = emptyList(),
+    val archiveBytes: Long = 0,
+    val downloadedAreas: Int = 0
+) {
+    /**
+     * Whether one of the archives is a vector map. Raster archives are imagery,
+     * which [MapKind.RASTER_ARCHIVE] covers: they do not make IMPORTED a
+     * basemap, they are what a raster archive is drawn through already.
+     */
+    val hasVectorMap: Boolean get() = archives.any { it.kind == MapKind.VECTOR }
+}
 
 /**
  * The two prefetch flows paired, to stay inside combine()'s five-flow limit the
  * rest of this ViewModel already leans on.
  */
 private data class PrefetchState(val enabled: Boolean = false, val threshold: Int = TilePrefetchPlan.DEFAULT_BATTERY_THRESHOLD_PERCENT)
+
+/**
+ * The stored basemap, grouped with the coordinate format and privacy pair — the
+ * three-flow group it joined rather than a sixth branch of the outer combine.
+ */
+private data class BasemapAnd(
+    val basemap: BasemapMode?,
+    val format: SettingsRepository.CoordFormat,
+    val privacy: SettingsRepository.Privacy
+)
 
 class SettingsViewModel(
     private val settings: SettingsRepository,
@@ -124,7 +161,12 @@ class SettingsViewModel(
             settings.darkMode,
             settings.dynamicColor
         ) { lang, dark, dynamic -> Triple(lang, dark, dynamic) },
-        combine(settings.coordFormat, settings.privacy) { format, privacy -> format to privacy },
+        // Grouped with the coordinate format to stay inside combine()'s
+        // five-flow limit: like it, this is a stored preference that resolves
+        // against device state (here, whether the chosen IMPORTED can draw).
+        combine(settings.basemap, settings.coordFormat, settings.privacy) { basemap, format, privacy ->
+            BasemapAnd(basemap, format, privacy)
+        },
         combine(
             settings.units,
             settings.areaUnit,
@@ -139,9 +181,9 @@ class SettingsViewModel(
         combine(busy, message, duplicateStrategy, restorePrompt) { b, m, d, prompt ->
             TaskState(b, m, d, prompt)
         }
-    ) { appearance, formatAndPrivacy, unitsAndArea, countAndMaps, task ->
+    ) { appearance, basemapAndFormat, unitsAndArea, countAndMaps, task ->
         val (language, dark, dynamic) = appearance
-        val (format, privacy) = formatAndPrivacy
+        val (storedBasemap, format, privacy) = basemapAndFormat
         val (units, areaUnit, prefetch) = unitsAndArea
         val (count, binCount, maps) = countAndMaps
         SettingsUiState(
@@ -152,6 +194,8 @@ class SettingsViewModel(
             units = units,
             areaUnit = areaUnit,
             privacy = privacy,
+            basemap = BasemapMode.resolve(storedBasemap, maps.hasVectorMap),
+            hasVectorMap = maps.hasVectorMap,
             duplicateStrategy = task.strategy,
             restorePrompt = task.restorePrompt,
             landCount = count,
@@ -195,6 +239,20 @@ class SettingsViewModel(
 
     fun setUnits(units: SettingsRepository.Units) {
         viewModelScope.launch { settings.setUnits(units) }
+    }
+
+    /**
+     * The basemap the map screens will draw after this. The same write the
+     * map-screen sheet makes through
+     * [com.landpoint.app.ui.components.MapPrefsViewModel.select], so a choice
+     * made here and a choice made there can never drift apart.
+     *
+     * The resolved mode can differ from the stored one for the one case that
+     * resolves itself: picking IMPORTED without an imported map is the sheet's
+     * unselectable row, not something this setter has to guard.
+     */
+    fun setBasemap(mode: BasemapMode) {
+        viewModelScope.launch { settings.setBasemap(mode) }
     }
 
     fun setAreaUnit(unit: SettingsRepository.AreaUnit) {

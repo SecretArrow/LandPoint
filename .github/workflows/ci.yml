@@ -300,12 +300,54 @@ jobs:
   # gone and a red e2e is again a real failure that blocks a merge: quality
   # gates (ktlint, detekt, Android Lint), unit tests and e2e are all hard
   # requirements.
+  #
+  # The job is a two-entry device matrix. `phone` is the pre-matrix recipe
+  # byte for byte: its `avd-profile` is empty, which the pinned emulator-runner
+  # action (createAvd: "profile.trim() != '' ? --device '...' : ''") turns into
+  # an avdmanager call with no --device flag at all — exactly what the
+  # pre-matrix job ran — and its flow list is untouched. `pixel-fold` re-creates
+  # the same AVD from the same system image with --device pixel_fold (the Pixel
+  # Fold's unfolded 1768x2208 px @ 420dpi screen) and runs the fold-specific
+  # flow 08 instead of the phone suite.
+  #
+  # Why the fold runs one flow, not the whole list: flow 08 is self-contained —
+  # it records the flow-01 parcel itself, so flows 01-06 cannot share the AVD
+  # with it (01 would have already saved the parcel whose absence 08's
+  # single-pane phase asserts) — and flows 02-06 exercise no window-width
+  # decision: search, export, backup, owners and the bin are geometry-agnostic,
+  # so re-running them here would double the e2e wall clock inside the same
+  # 30-minute budget for no new signal. Flow 07 (which resizes a window to
+  # tablet width) is not added either: its `resizeScreen` and
+  # `setDeviceOrientation` steps are not commands in the Maestro CLI this job
+  # installs (no such properties in the OSS parser as of v2.13.0), and flow 08
+  # crosses the 840dp two-pane gate at the fold's own ~841dp landscape without
+  # any resize.
+  #
+  # fail-fast: false keeps a fold-specific failure (AVD profile id, fold
+  # geometry, flow 08) from cancelling the phone run whose green is what gates
+  # the merge.
   e2e:
-    name: e2e (emulator)
+    name: e2e (emulator, ${{ matrix.profile }})
     needs: [quality-ktlint, quality-detekt, quality-lint, unit-test]
     if: needs.changes.outputs.src == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [phone, pixel-fold]
+        include:
+          - profile: phone
+            # Empty, not unset: the action turns an empty value into an
+            # avdmanager call without --device, which is the recipe the
+            # pre-matrix job ran. Flows unchanged from the pre-matrix job.
+            avd-profile: ""
+            flows: "01-record-land-manual-coordinates 02-search-filter 03-export-csv 04-backup-restore 05-owner-add 06-recently-deleted"
+          - profile: pixel-fold
+            # Passed to avdmanager as --device pixel_fold; the system image
+            # below is the same one the phone entry installs.
+            avd-profile: pixel_fold
+            flows: "08-foldable-two-pane"
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -347,6 +389,11 @@ jobs:
         with:
           api-level: 30
           arch: x86_64
+          # The matrix's AVD recipe: empty for `phone` (the action then creates
+          # the AVD without --device, the pre-matrix behaviour) and pixel_fold
+          # for the fold (avdmanager --device pixel_fold; the system image and
+          # every other input are the ones the phone entry uses).
+          profile: ${{ matrix.avd-profile }}
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 3072
           disable-animations: true
           script: |
@@ -402,14 +449,19 @@ jobs:
             # introduction conditionally and the order no longer decides who
             # sees it. A flow that fails does not stop the ones behind it: every
             # result still lands in the summary. One line — the runner runs each
-            # script line as its own shell, so a loop may not span lines.
-            set +e; FAILED=0; for flow in 01-record-land-manual-coordinates 02-search-filter 03-export-csv 04-backup-restore 05-owner-add 06-recently-deleted; do echo "=== Flow $flow ==="; "$HOME/.maestro/bin/maestro" test ".maestro/flows/$flow.yaml" || FAILED=1; done; exit $FAILED
+            # script line as its own shell, so a loop may not span lines. The
+            # list itself comes from the matrix: the phone entry keeps the
+            # pre-matrix list, the fold entry runs flow 08 alone (see the
+            # matrix comment above for why).
+            set +e; FAILED=0; for flow in ${{ matrix.flows }}; do echo "=== Flow $flow ==="; "$HOME/.maestro/bin/maestro" test ".maestro/flows/$flow.yaml" || FAILED=1; done; exit $FAILED
 
+      # The matrix dimension rides in the artifact names: upload-artifact
+      # refuses duplicate names, and both profiles fail in the same step.
       - name: Upload Maestro results
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: maestro-results
+          name: maestro-results-${{ matrix.profile }}
           path: |
             ~/.maestro/tests/**/*
           if-no-files-found: ignore
@@ -418,7 +470,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: emulator-logcat
+          name: emulator-logcat-${{ matrix.profile }}
           path: |
             ~/logcat.txt
             /tmp/adb-screenshot.png

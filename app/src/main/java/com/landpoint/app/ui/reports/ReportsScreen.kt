@@ -39,6 +39,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -92,11 +94,14 @@ fun ReportsScreen(onOpenSettings: () -> Unit, onBack: (() -> Unit)? = null) {
     val kmlLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/vnd.google-earth.kml+xml")
     ) { uri -> uri?.let(viewModel::exportKml) }
+    val kmzLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/vnd.google-earth.kmz")
+    ) { uri -> uri?.let(viewModel::exportKmz) }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.nav_reports)) },
+                title = { Text(stringResource(R.string.nav_reports), modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     if (onBack != null) {
                         IconButton(onClick = onBack) {
@@ -228,6 +233,10 @@ fun ReportsScreen(onOpenSettings: () -> Unit, onBack: (() -> Unit)? = null) {
                         onClick = { kmlLauncher.launch("landpoint-locations.kml") },
                         enabled = !state.isBusy && state.parcelCount > 0
                     ) { Text(stringResource(R.string.settings_export_kml)) }
+                    OutlinedButton(
+                        onClick = { kmzLauncher.launch("landpoint-locations.kmz") },
+                        enabled = !state.isBusy && state.parcelCount > 0
+                    ) { Text(stringResource(R.string.settings_export_kmz)) }
                 }
             }
 

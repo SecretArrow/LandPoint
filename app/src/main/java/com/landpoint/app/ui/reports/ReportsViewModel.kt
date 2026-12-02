@@ -127,6 +127,15 @@ class ReportsViewModel(container: AppContainer) : ViewModel() {
         }
     }
 
+    fun exportKmz(uri: Uri) = runTask {
+        val result = importExport.exportKmz(uri, repository.getAllLands())
+        if (result.isFailure) {
+            strings.get(R.string.msg_geo_export_failed, result.error ?: "")
+        } else {
+            strings.plural(R.plurals.msg_exported, result.count)
+        }
+    }
+
     fun consumeMessage() {
         _message.value = null
     }

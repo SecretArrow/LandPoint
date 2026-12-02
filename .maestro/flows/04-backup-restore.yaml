@@ -120,6 +120,17 @@ tags:
       text: '^(Restore full backup|Pulihkan cadangan lengkap)$'
     direction: DOWN
     timeout: 20000
+# The list is still settling after the two scrolls above, and a tap aimed
+# through a mid-settle hierarchy lands on whichever row drifts under the
+# finger when the fling stops — on this screen that is the duplicate-
+# strategy radio below the target, whose tap silently re-checks a radio
+# instead of opening the picker. Let the list go static, then re-assert
+# the row is still under the finger before tapping it.
+- waitForAnimationToEnd:
+    timeout: 10000
+- extendedWaitUntil:
+    visible: '^(Restore full backup|Pulihkan cadangan lengkap)$'
+    timeout: 10000
 - tapOn: '^(Restore full backup|Pulihkan cadangan lengkap)$'
 
 # The system file picker opens where the last file was saved (Downloads);

@@ -36,6 +36,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.landpoint.app.R
+import com.landpoint.app.ui.capture.PatokCaptureScreen
 import com.landpoint.app.ui.compass.CompassScreen
 import com.landpoint.app.ui.components.AddSpeedDial
 import com.landpoint.app.ui.detail.LandDetailScreen
@@ -63,6 +64,9 @@ import com.landpoint.app.ui.tools.ToolsScreen
 
 /** SavedStateHandle key: preview asked the editor to save its draft. */
 private const val PREVIEW_SAVE_KEY = "preview_save"
+
+/** SavedStateHandle key: the in-app capture screen stored a photo at this path. */
+private const val CAPTURE_PHOTO_KEY = "capture_photo"
 
 /**
  * The four places a user comes back to (ADR-002: Map / Parcels / Tools /
@@ -167,6 +171,7 @@ fun LandPointNavHost() {
             LandPointGraph(
                 navController = navController,
                 listBesideDetail = WindowLayout.listBesideDetail(widthDp),
+                jobsInPane = WindowLayout.jobInDetailPane(widthDp),
                 modifier = Modifier.weight(1f)
             )
         }
@@ -189,7 +194,12 @@ private fun NavHostController.switchTab(route: String) {
 }
 
 @Composable
-private fun LandPointGraph(navController: NavHostController, listBesideDetail: Boolean, modifier: Modifier = Modifier) {
+private fun LandPointGraph(
+    navController: NavHostController,
+    listBesideDetail: Boolean,
+    jobsInPane: Boolean,
+    modifier: Modifier = Modifier
+) {
     val landIdArg = listOf(navArgument(Routes.ARG_LAND_ID) { type = NavType.StringType })
     val ownerIdArg = listOf(navArgument(Routes.ARG_OWNER_ID) { type = NavType.StringType })
 
@@ -208,13 +218,18 @@ private fun LandPointGraph(navController: NavHostController, listBesideDetail: B
             // in its own right, not a second index of the same list. The header
             // (the old Home content) rides only the phone-shaped list: in the
             // two-pane layout the list column is already narrow, and the pane's
-            // own summary row carries the counts.
+            // own summary row carries the counts. The record's own jobs — the
+            // editor, the compass — are decided separately by
+            // WindowLayout.jobInDetailPane and stay in the pane when there is
+            // room for them there.
             if (listBesideDetail) {
                 LandListDetailPane(
                     onNewLand = { navController.navigate(Routes.NEW) },
                     onEdit = { id -> navController.navigate(Routes.edit(id)) },
                     onCompass = { id -> navController.navigate(Routes.compass(id)) },
-                    onShape = { id -> navController.navigate(Routes.shape(id)) }
+                    onShape = { id -> navController.navigate(Routes.shape(id)) },
+                    onPreview = { navController.navigate(Routes.PREVIEW) },
+                    inPaneJobs = jobsInPane
                 )
             } else {
                 LandListScreen(
@@ -349,6 +364,11 @@ private fun LandPointGraph(navController: NavHostController, listBesideDetail: B
             val previewSave by entry.savedStateHandle
                 .getStateFlow(PREVIEW_SAVE_KEY, false)
                 .collectAsState()
+            // Set by the capture screen once its photo is persisted: the photo
+            // belongs to this editor's draft, so attaching happens back here.
+            val capturePath by entry.savedStateHandle
+                .getStateFlow(CAPTURE_PHOTO_KEY, "")
+                .collectAsState()
             LandEditScreen(
                 // Replace the editor with the saved record so Back lands on the list.
                 onDone = { id ->
@@ -361,6 +381,11 @@ private fun LandPointGraph(navController: NavHostController, listBesideDetail: B
                 previewSaveSignal = previewSave,
                 onPreviewSaveConsumed = {
                     entry.savedStateHandle[PREVIEW_SAVE_KEY] = false
+                },
+                onCapture = { navController.navigate(Routes.CAPTURE) },
+                capturePhotoPath = capturePath.ifEmpty { null },
+                onCaptureConsumed = {
+                    entry.savedStateHandle[CAPTURE_PHOTO_KEY] = ""
                 }
             )
         }
@@ -395,6 +420,9 @@ private fun LandPointGraph(navController: NavHostController, listBesideDetail: B
             val previewSave by entry.savedStateHandle
                 .getStateFlow(PREVIEW_SAVE_KEY, false)
                 .collectAsState()
+            val capturePath by entry.savedStateHandle
+                .getStateFlow(CAPTURE_PHOTO_KEY, "")
+                .collectAsState()
             LandEditScreen(
                 onDone = { navController.popBackStack() },
                 onCancel = { navController.popBackStack() },
@@ -402,7 +430,26 @@ private fun LandPointGraph(navController: NavHostController, listBesideDetail: B
                 previewSaveSignal = previewSave,
                 onPreviewSaveConsumed = {
                     entry.savedStateHandle[PREVIEW_SAVE_KEY] = false
+                },
+                onCapture = { navController.navigate(Routes.CAPTURE) },
+                capturePhotoPath = capturePath.ifEmpty { null },
+                onCaptureConsumed = {
+                    entry.savedStateHandle[CAPTURE_PHOTO_KEY] = ""
                 }
+            )
+        }
+
+        // The in-app viewfinder (Phase 9). Pushed from the editor's photo
+        // section; it returns through the saved-state handle above.
+        composable(Routes.CAPTURE) {
+            PatokCaptureScreen(
+                onDone = { path ->
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set(CAPTURE_PHOTO_KEY, path)
+                    navController.popBackStack()
+                },
+                onCancel = { navController.popBackStack() }
             )
         }
 

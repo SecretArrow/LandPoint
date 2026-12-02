@@ -129,6 +129,10 @@ fun LandListScreen(
         ActivityResultContracts.CreateDocument("application/vnd.google-earth.kml+xml")
     ) { uri -> uri?.let(viewModel::exportSelectedKml) }
 
+    val exportKmz = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/vnd.google-earth.kmz")
+    ) { uri -> uri?.let(viewModel::exportSelectedKmz) }
+
     // Opening the field without the caret in it would mean two taps to type one
     // query.
     LaunchedEffect(showSearch) {
@@ -136,6 +140,9 @@ fun LandListScreen(
     }
 
     val undoLabel = stringResource(R.string.land_undo_delete)
+    // The custom accessibility action that stands in for the swipe gesture
+    // (see the LandCard call below) reuses the standard delete label.
+    val deleteLabel = stringResource(R.string.action_delete)
 
     // Declared BEFORE the message-driven snackbar below on purpose. When Undo is
     // tapped, `undoDelete()` clears `deletedLand` AND sets `state.message` to
@@ -223,7 +230,7 @@ fun LandListScreen(
                 )
             } else {
                 TopAppBar(
-                    title = { Text(stringResource(R.string.app_name)) },
+                    title = { Text(stringResource(R.string.app_name), modifier = Modifier.semantics { heading() }) },
                     // Only two actions left here — Map and Settings moved to the
                     // bottom bar, which is what made room to breathe.
                     actions = {
@@ -286,7 +293,8 @@ fun LandListScreen(
                 onCsv = { exportCsv.launch("landpoint-selection.csv") },
                 onPdf = { exportPdf.launch("landpoint-selection.pdf") },
                 onGpx = { exportGpx.launch("landpoint-selection.gpx") },
-                onKml = { exportKml.launch("landpoint-selection.kml") }
+                onKml = { exportKml.launch("landpoint-selection.kml") },
+                onKmz = { exportKmz.launch("landpoint-selection.kmz") }
             )
         }
 
@@ -402,7 +410,14 @@ fun LandListScreen(
                                         selected = row.land.id in state.selectedIds,
                                         onToggleSelect = { viewModel.toggleSelection(row.land.id) },
                                         onClick = { onOpenLand(row.land.id) },
-                                        onNavigate = { ShareUtils.navigateTo(context, row.land) }
+                                        onNavigate = { ShareUtils.navigateTo(context, row.land) },
+                                        // The swipe gesture that deletes is not a
+                                        // gesture TalkBack can perform, so the
+                                        // action is exposed again as a custom
+                                        // accessibility action — the same path,
+                                        // same undo window (a11y audit, area 6).
+                                        deleteActionLabel = deleteLabel.takeIf { !state.isSelecting },
+                                        onDeleteAction = { viewModel.delete(row.land) }
                                     )
                                 }
                             }
@@ -624,7 +639,7 @@ private fun SelectionTopBar(
 }
 
 /**
- * Which file the selection becomes. The same four formats the settings screen
+ * Which file the selection becomes. The same five formats the settings screen
  * offers for the whole database, so nothing new has to be learned here.
  */
 @Composable
@@ -634,7 +649,8 @@ private fun ExportFormatDialog(
     onCsv: () -> Unit,
     onPdf: () -> Unit,
     onGpx: () -> Unit,
-    onKml: () -> Unit
+    onKml: () -> Unit,
+    onKmz: () -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -645,7 +661,8 @@ private fun ExportFormatDialog(
                     R.string.settings_export_csv to onCsv,
                     R.string.settings_export_pdf to onPdf,
                     R.string.settings_export_gpx to onGpx,
-                    R.string.settings_export_kml to onKml
+                    R.string.settings_export_kml to onKml,
+                    R.string.settings_export_kmz to onKmz
                 ).forEach { (labelRes, action) ->
                     TextButton(
                         onClick = { onPick(action) },

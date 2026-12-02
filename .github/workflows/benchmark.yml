@@ -1,0 +1,123 @@
+name: Benchmark
+
+# Phase 8 of docs/IMPLEMENTATION_PLAN.md — Macrobenchmark + Baseline Profile
+# (budgets in ADR-010).
+#
+# WHY workflow_dispatch only: benchmark numbers on shared CI runners are noisy
+# (CPU contention, thermal state, software GPU), and ADR-010 explicitly wants a
+# tolerance band established from weeks of data before any benchmark becomes a
+# merge gate. So this is a manual measurement tool the maintainer runs when the
+# performance picture needs refreshing — not a per-PR job. The two benchmarks
+# themselves live in the :benchmark module (ColdStartupBenchmark,
+# ScrollFramesBenchmark); to run them, trigger this workflow after swapping the
+# gradle step below for `./gradlew :benchmark:benchmarkAndroidTest` on a
+# matching device, or invoke it locally against a booted emulator.
+#
+# The primary job of this workflow is producing the baseline profile: it boots
+# the same AVD recipe the e2e job uses (Google APIs image, per ADR-010's
+# emulator note), runs `:app:generateBaselineProfile` against it, and uploads
+# the profile as an artifact.
+#
+# HOW THE PROFILE LANDS IN THE REPO — read before the first run:
+#   1. Trigger this workflow once. The run writes
+#      app/src/main/baseline-prof.txt and app/src/main/baseline-prof-startup.txt
+#      inside the workspace and uploads them as the `baseline-profile` artifact
+#      (there is deliberately no committed placeholder: an empty or hand-guessed
+#      profile is worse than none, because ART trusts it).
+#   2. Download the artifact and commit the two files to `develop` with a
+#      message like `perf: refresh the baseline profile`. Manual commit is the
+#      chosen route (rather than the workflow committing directly) so branch
+#      protection needs no exception for a bot identity and every profile
+#      change lands through a reviewable, revertable commit.
+#   3. From then on, the profile ships inside every APK: :app carries
+#      androidx.profileinstaller, which installs it at first run on Android
+#      < 12 (Android 12+ installs it during the app install itself). Re-run
+#      steps 1-2 whenever startup-relevant code changes meaningfully — the file
+#      is data, not code, and a stale one only means missed optimisation, never
+#      breakage.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  baseline-profile:
+    name: baseline profile (emulator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools platforms;android-35 build-tools;35.0.0
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      # Same KVM fix as the e2e job in ci.yml: newer runner images ship /dev/kvm
+      # but leave the runner user out of the kvm group, and the emulator then
+      # boots without hardware acceleration — minutes per boot instead of
+      # seconds.
+      - name: Grant KVM access
+        run: |
+          test -e /dev/kvm && sudo chmod 666 /dev/kvm || echo "no /dev/kvm on this runner"
+
+      # Same emulator recipe as the e2e job (api 30, x86_64, software GPU,
+      # animations off) with one deliberate difference: the Google APIs image,
+      # because ADR-010's benchmark emulator note asks for it and the plain
+      # AOSP image the Maestro job uses is the one place the two emulator
+      # populations should differ. The AVD is created fresh every run — see the
+      # e2e job for why caching a half-written AVD poisons the next run.
+      - name: Generate the baseline profile on the emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 3072
+          disable-animations: true
+          script: |
+            # The runner reports "Emulator booted" the moment sys.boot_completed
+            # flips to 1, but the package manager is still dexopting for another
+            # minute; installing into that window fails with "Broken pipe (32)".
+            # Settle first, exactly as the e2e job does.
+            echo "Waiting for the package manager to settle after boot"
+            adb wait-for-device
+            i=0; while [ $i -lt 30 ] && ! adb shell pm path android 2>/dev/null | grep -q package:; do sleep 2; i=$((i+1)); done; echo "PM ready after $((i*2))s"; sleep 15
+
+            # The generator task installs the app's nonMinifiedRelease variant,
+            # drives the BaselineProfileGenerator walk (introduction skip, Map,
+            # Parcels, Settings), and merges the recorded classes into
+            # app/src/main/baseline-prof*.txt in the checkout.
+            #
+            # NOTE: reactivecircus/android-emulator-runner runs each LINE of
+            # this script as its own `sh -c "<line>"` — keep the gradle
+            # invocation on a single line.
+            echo "Generating the baseline profile"
+            ./gradlew :app:generateBaselineProfile
+
+      # The artifact is the whole point of the run, so a missing file must fail
+      # the step rather than hand back an empty archive.
+      - name: Upload the generated profile
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: baseline-profile
+          path: |
+            app/src/main/baseline-prof.txt
+            app/src/main/baseline-prof-startup.txt
+          if-no-files-found: error

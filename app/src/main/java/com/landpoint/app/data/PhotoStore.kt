@@ -23,8 +23,17 @@ class PhotoStore(private val context: Context) {
     private val cacheDir: File
         get() = File(context.cacheDir, "images").apply { if (!exists()) mkdirs() }
 
+    /**
+     * A fresh capture file in cache dir, ready for a camera to write into.
+     *
+     * The in-app capture (Phase 9) writes the JPEG here itself, so it needs only
+     * the file; [newCameraTarget] adds the [FileProvider] uri on top, which is
+     * what handing the file to an *external* camera app requires.
+     */
+    fun newCaptureFile(): File = File(cacheDir, "capture_${UUID.randomUUID()}.jpg")
+
     fun newCameraTarget(): Pair<File, Uri> {
-        val file = File(cacheDir, "capture_${UUID.randomUUID()}.jpg")
+        val file = newCaptureFile()
         val uri = FileProvider.getUriForFile(
             context,
             "${context.packageName}.fileprovider",

@@ -30,3 +30,7 @@ release/
 *-release.jks
 *-release.keystore
 keybackup*
+
+# The :benchmark module builds under its own directory; the phase-8 commit
+# accidentally swept its intermediates (286 MB, including two APKs) into git.
+/benchmark/build

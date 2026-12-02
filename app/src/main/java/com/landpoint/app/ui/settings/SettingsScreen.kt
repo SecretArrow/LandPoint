@@ -55,6 +55,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -63,6 +65,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.landpoint.app.BuildConfig
 import com.landpoint.app.R
+import com.landpoint.app.crash.CrashReporting
+import com.landpoint.app.data.BasemapMode
 import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.data.db.DatabaseStorage
 import com.landpoint.app.data.export.BackupManager
@@ -136,6 +140,10 @@ fun SettingsScreen(
         ActivityResultContracts.CreateDocument("application/vnd.google-earth.kml+xml")
     ) { uri -> uri?.let(viewModel::exportKml) }
 
+    val exportKmz = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/vnd.google-earth.kmz")
+    ) { uri -> uri?.let(viewModel::exportKmz) }
+
     val importJson = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let(viewModel::importJson) }
@@ -163,7 +171,7 @@ fun SettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.settings_title)) },
+                title = { Text(stringResource(R.string.settings_title), modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     if (onBack != null) {
                         IconButton(onClick = onBack) {
@@ -245,6 +253,18 @@ fun SettingsScreen(
                 )
             }
 
+            // The same choice the map screens offer behind their layers button,
+            // as a section rather than a sheet. Someone who has never opened the
+            // map tab has no other way to find the option — and the choice outlives
+            // the screen it was made on, since every map reads the same preference.
+            SettingsSection(stringResource(R.string.settings_section_map_source)) {
+                BasemapOptionGroup(
+                    selected = state.basemap,
+                    hasVectorMap = state.hasVectorMap,
+                    onSelect = viewModel::setBasemap
+                )
+            }
+
             SettingsSection(stringResource(R.string.settings_section_privacy)) {
                 Text(
                     stringResource(R.string.settings_privacy_no_cloud),
@@ -283,6 +303,27 @@ fun SettingsScreen(
                     hint = stringResource(R.string.settings_secure_screen_hint),
                     checked = state.privacy.secureScreen,
                     onCheckedChange = viewModel::setSecureScreen
+                )
+                // Opt-in crash reporting (ADR-011), the section's only row that
+                // can send anything off the phone — hence the gate. A build
+                // without an endpoint keeps the switch off and says so rather
+                // than offering a control that would do nothing; the same
+                // pattern as the app-lock row, which hides behind a capability
+                // check too. Last in the section, so it pushes nothing above it
+                // and the e2e flows' scroll targets below stay where they were.
+                val crashEndpointConfigured = CrashReporting.endpointConfigured(BuildConfig.ACRA_ENDPOINT)
+                SwitchRow(
+                    label = stringResource(R.string.settings_crash_reports),
+                    hint = stringResource(
+                        if (crashEndpointConfigured) {
+                            R.string.settings_crash_reports_hint
+                        } else {
+                            R.string.settings_crash_reports_no_endpoint
+                        }
+                    ),
+                    checked = state.privacy.crashReports && crashEndpointConfigured,
+                    enabled = crashEndpointConfigured,
+                    onCheckedChange = viewModel::setCrashReports
                 )
             }
 
@@ -348,6 +389,12 @@ fun SettingsScreen(
                 ) {
                     exportKml.launch("landpoint-locations.kml")
                 }
+                ActionRow(
+                    stringResource(R.string.settings_export_kmz),
+                    enabled = !state.isBusy
+                ) {
+                    exportKmz.launch("landpoint-locations.kmz")
+                }
             }
 
             SettingsSection(stringResource(R.string.settings_section_restore)) {
@@ -410,6 +457,29 @@ fun SettingsScreen(
                     onClick = onOpenOfflineMaps
                 )
                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                // Auto-prefetch is the one row in this section that moves bytes
+                // the user did not ask for, so it sits with the offline controls
+                // it depends on and defaults to off — the hint spells out the
+                // gate (Wi-Fi, unmetered, battery) so the switch says what
+                // turning it on actually does, rather than just "on" or "off".
+                SwitchRow(
+                    label = stringResource(R.string.settings_auto_prefetch_tiles),
+                    hint = stringResource(
+                        R.string.settings_auto_prefetch_tiles_hint,
+                        state.prefetchBatteryThreshold
+                    ),
+                    checked = state.autoPrefetchTiles,
+                    onCheckedChange = viewModel::setAutoPrefetchTiles
+                )
+                // Offered whether the toggle is on or off: a one-shot prefetch is
+                // the use case for someone who wants the tiles once without the
+                // background job, and the worker re-checks the gate either way.
+                ActionRow(
+                    label = stringResource(R.string.settings_prefetch_refresh_now),
+                    enabled = !state.isBusy
+                ) {
+                    viewModel.refreshTilesNow()
+                }
                 Text(
                     stringResource(
                         R.string.settings_offline_files,
@@ -751,7 +821,10 @@ private fun SettingsSection(title: String, content: @Composable () -> Unit) {
             Text(
                 title.uppercase(),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.primary,
+                // A section overline is a structural heading for a screen reader:
+                // it is how TalkBack jumps between the settings groups.
+                modifier = Modifier.semantics { heading() }
             )
             content()
         }
@@ -771,6 +844,59 @@ private fun <T> OptionGroup(options: List<T>, selected: T, label: @Composable (T
                     onClick = { onSelect(option) }
                 )
                 Text(label(option), style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+    }
+}
+
+/**
+ * The basemap choice as a settings section, drawn the way the map screens' sheet
+ * draws it: a radio button, a label, and the sentence that tells the styles
+ * apart — which one shows the ground, which one works with no signal.
+ *
+ * Each style's summary answers "why would I pick this", which [OptionGroup]'s bare
+ * labels cannot; a summary is the reason this is its own group rather than a
+ * second use of that one.
+ *
+ * [BasemapMode.IMPORTED] is listed even when no map has been imported — the same
+ * deal the sheet offers — because a user who has never imported one has no other
+ * way to find out the option exists; it is simply disabled, and its line says
+ * what to do about that instead of describing a map that is not there.
+ */
+@Composable
+private fun BasemapOptionGroup(selected: BasemapMode, hasVectorMap: Boolean, onSelect: (BasemapMode) -> Unit) {
+    Column(modifier = Modifier.selectableGroup()) {
+        BasemapMode.entries.forEach { mode ->
+            val available = mode != BasemapMode.IMPORTED || hasVectorMap
+            // The label dims rather than the row disappearing: off but present
+            // reads as a setting to come back to; absent reads as a bug.
+            val labelColour =
+                if (available) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                // Null onClick: the whole row is the target, and a radio button
+                // with its own would be a second, smaller one inside it.
+                RadioButton(selected = mode == selected, onClick = null, enabled = available)
+                Column {
+                    Text(
+                        stringResource(mode.labelRes),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = labelColour
+                    )
+                    Text(
+                        stringResource(
+                            if (available) mode.summaryRes else R.string.basemap_imported_missing
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }

@@ -26,6 +26,23 @@ current look. Review the diff, and commit the PNGs together with the code
 change. CI can also do it: run the **Screenshots** workflow with
 `mode = record` and copy the uploaded artifact over this directory.
 
+## The Room-backed screens
+
+The Parcels list and Settings are backed by ViewModels wired from the app
+container — repository, DataStore, offline-map stores — which the first cut of
+the gate left uncaptured: constructing them needs the full container. On the
+JVM everything they need actually works (SQLCipher's native library is the one
+thing that cannot load, and the app already carries on unencrypted when it is
+missing — which is exactly what the captures report), so both screens are now
+gated through the real container's ViewModels with one deliberate swap: the
+repository points at a per-test in-memory Room database the test seeds
+directly — six parcels around Bogor and Jakarta for the list, a small account
+with one binned parcel for Settings. The in-memory database is fresh for every
+capture (the container's own database is a process-wide singleton whose rows
+would otherwise leak between test classes through Robolectric's reused
+classloader), and the capture waits for the ViewModel's settled state before
+composing, so the seeded records and not a loading frame are what gets gated.
+
 ## What the map area shows
 
 Robolectric cannot load MapLibre's native renderer, so on the JVM every map
@@ -41,6 +58,9 @@ tile rendering itself stays with the Maestro e2e job on a real emulator.
   settled frame.
 - The preview's coach mark is marked seen before the first frame; otherwise
   its asynchronous DataStore read could land on either side of a capture.
+- The Room-backed screens seed fixed records with fixed epoch-millis
+  timestamps and wait for the ViewModel's settled state before composing, so
+  no capture races a database or DataStore read and no month heading drifts.
 - Same Robolectric version, same SDK level (34), same qualifiers — the bytes
   are reproducible. A robolectric upgrade is expected to change rendering
   enough to require a one-time baseline refresh.

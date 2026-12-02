@@ -34,8 +34,28 @@ class SettingsRepository(private val context: Context, private val dataStore: Da
         val APP_LOCK = booleanPreferencesKey("app_lock")
         val SECURE_SCREEN = booleanPreferencesKey("secure_screen")
         val STRIP_PHOTO_LOCATION = booleanPreferencesKey("strip_photo_location")
+        val CRASH_REPORTS = booleanPreferencesKey("crash_reports")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val CORNER_HINT_DONE = booleanPreferencesKey("corner_hint_done")
+
+        /**
+         * Auto-prefetch of offline tiles around stored parcel centroids. Off by
+         * default: a background download is the one thing in this app that moves
+         * bytes the user did not ask for, so it has to be opted into rather than
+         * assumed — the same deal [CRASH_REPORTS] offers, and for the same
+         * reason. The gate in the prefetch worker also requires WiFi, unmetered
+         * and a charged battery, so this switch only decides whether the job is
+         * scheduled at all.
+         */
+        val AUTO_PREFETCH_TILES = booleanPreferencesKey("auto_prefetch_tiles")
+
+        /**
+         * The battery percentage at and above which auto-prefetch may run. Stored
+         * as a string so an unset preference reads back as the default without a
+         * separate `intPreferencesKey` defaulting path, the same way the other
+         * numeric-ish settings travel. Read by the worker's gate.
+         */
+        val PREFETCH_BATTERY_THRESHOLD = stringPreferencesKey("prefetch_battery_threshold")
     }
 
     /**
@@ -201,7 +221,12 @@ class SettingsRepository(private val context: Context, private val dataStore: Da
      * screen already spends all five; one flow for the group spares that screen
      * another layer of nesting every time a switch is added here.
      */
-    data class Privacy(val appLock: Boolean = false, val secureScreen: Boolean = false, val stripPhotoLocation: Boolean = true)
+    data class Privacy(
+        val appLock: Boolean = false,
+        val secureScreen: Boolean = false,
+        val stripPhotoLocation: Boolean = true,
+        val crashReports: Boolean = false
+    )
 
     /**
      * [Privacy.stripPhotoLocation] is the one that defaults to on. A camera
@@ -209,15 +234,18 @@ class SettingsRepository(private val context: Context, private val dataStore: Da
      * recipient can read them, so the EXIF copy tells a human nothing new while
      * handing a precise fix to every app the photo passes through.
      *
-     * The other two default to off: a lock the user did not ask for is a lock
+     * The other three default to off: a lock the user did not ask for is a lock
      * they will be surprised by, and screenshots are how people share a plot
-     * with family.
+     * with family. [Privacy.crashReports] is off for the same reason plus its
+     * own one — a report that leaves the phone is not something to turn on
+     * before it is asked for, whatever it contains (ADR-011).
      */
     val privacy: Flow<Privacy> = dataStore.data.map {
         Privacy(
             appLock = it[Keys.APP_LOCK] ?: false,
             secureScreen = it[Keys.SECURE_SCREEN] ?: false,
-            stripPhotoLocation = it[Keys.STRIP_PHOTO_LOCATION] ?: true
+            stripPhotoLocation = it[Keys.STRIP_PHOTO_LOCATION] ?: true,
+            crashReports = it[Keys.CRASH_REPORTS] ?: false
         )
     }
 
@@ -323,5 +351,47 @@ class SettingsRepository(private val context: Context, private val dataStore: Da
 
     suspend fun setStripPhotoLocation(enabled: Boolean) = dataStore.edit {
         it[Keys.STRIP_PHOTO_LOCATION] = enabled
+    }
+
+    /**
+     * Opt-in crash reporting (ADR-011). Stored here like every other switch;
+     * whether reporting can actually arm is decided by [com.landpoint.app.crash.CrashReporting],
+     * which also watches this value and brings ACRA up and down accordingly.
+     */
+    suspend fun setCrashReports(enabled: Boolean) = dataStore.edit {
+        it[Keys.CRASH_REPORTS] = enabled
+    }
+
+    /**
+     * Whether the periodic tile-prefetch job is allowed to run.
+     *
+     * Off by default and read here rather than inside the worker so the settings
+     * screen can show the switch the same way it shows every other, and so the
+     * schedule is re-asserted — started or cancelled — the moment the value
+     * changes, in the place that already owns the [androidx.work.WorkManager]
+     * wiring.
+     */
+    val autoPrefetchTiles: Flow<Boolean> = dataStore.data.map {
+        it[Keys.AUTO_PREFETCH_TILES] ?: false
+    }
+
+    suspend fun setAutoPrefetchTiles(enabled: Boolean) = dataStore.edit {
+        it[Keys.AUTO_PREFETCH_TILES] = enabled
+    }
+
+    /**
+     * The battery percentage the prefetch gate enforces.
+     *
+     * Absent falls back to the plan's default rather than to zero, so a fresh
+     * install — which has not written this key — does not gate prefetch on a
+     * full battery the user has no way to read or change.
+     */
+    val prefetchBatteryThreshold: Flow<Int> = dataStore.data.map {
+        it[Keys.PREFETCH_BATTERY_THRESHOLD]?.toIntOrNull()
+            ?: com.landpoint.app.map.offline.TilePrefetchPlan.DEFAULT_BATTERY_THRESHOLD_PERCENT
+    }
+
+    suspend fun setPrefetchBatteryThreshold(percent: Int) = dataStore.edit {
+        it[Keys.PREFETCH_BATTERY_THRESHOLD] = percent.coerceIn(0, 100).toString()
     }
 }

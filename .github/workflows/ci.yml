@@ -46,6 +46,8 @@ jobs:
           filters: |
             src:
               - 'app/**'
+              - 'benchmark/**'
+              - 'scripts/**'
               - 'gradle/**'
               - 'build.gradle.kts'
               - 'settings.gradle.kts'
@@ -83,6 +85,45 @@ jobs:
 
       - name: Run ktlint
         run: ./gradlew ktlintCheck
+
+  # APK size budget (ADR-010, Phase 8). Runs beside the quality jobs rather
+  # than after them: it needs nothing from them, and a size regression should
+  # be visible as early in the PR as a lint failure would be. The gate's
+  # subject is the universal debug APK — the ABI splits make every other
+  # variant a subset of it — and config/apk-size-budget.txt records the
+  # measured size at the commit named in the file plus 2 MiB of headroom.
+  apk-size:
+    name: apk size budget
+    needs: changes
+    if: needs.changes.outputs.src == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools platforms;android-35 build-tools;35.0.0
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Build the universal debug APK
+        run: ./gradlew :app:assembleDebug
+
+      # The script prints measured vs budget and exits non-zero when the APK
+      # has grown past the recorded headroom; its --self-test mode is how a
+      # human checks the checker without building anything.
+      - name: Check the APK against the recorded budget
+        run: python3 scripts/apk_size_check.py app/build/outputs/apk/debug/app-universal-debug.apk
 
   quality-detekt:
     name: quality (detekt)
@@ -182,7 +223,54 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
+      # Robolectric fetches the android-all SDK jars at test-run time, outside
+      # Gradle's dependency graph, so setup-gradle's cache never holds them.
+      # Maven Central intermittently answers the runner IP pool with HTTP 429,
+      # and a mirror transfer of the ~500 MB jar set has been observed crawling
+      # quietly for forty minutes inside Robolectric's silent fetcher — the
+      # first develop run to need the jars timed out on exactly that. So the
+      # jars move out of Robolectric's hands entirely: this step downloads the
+      # three the suite pins (SDK 28, 34, 35 — SplashThemeTest/StartupTest and
+      # the screenshot @Configs) into the Maven-local layout Robolectric reads,
+      # with curl's retry/backoff and visible progress, Maven Central first and
+      # the mirror as fallback; an actions/cache then keeps them between runs
+      # so the download is a once-per-infra event, and ROBOLECTRIC_MIRROR (see
+      # the Test-task block in app/build.gradle.kts) still stands behind
+      # everything for any jar this list missed.
+      # The -v2 suffix exists because the first generation of this cache was
+      # saved by runs that were cancelled mid-job; the verify step after it hung
+      # twice with the jars "already present" while the same commit's full
+      # unit-test suite passed, so the safest first move was to invalidate and
+      # repopulate from the pre-fetch below.
+      - name: Cache Robolectric android-all jars
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-${{ runner.os }}-4.14.1-v2
+          restore-keys: robolectric-android-all-${{ runner.os }}-v2
+
+      - name: Pre-fetch the Robolectric android-all jars
+        run: |
+          base="org/robolectric/android-all-instrumented"
+          for v in 9-robolectric-4913185-2-i7 14-robolectric-10818077-i7 15-robolectric-12650502-i7; do
+            f="$HOME/.m2/repository/$base/$v/android-all-instrumented-$v.jar"
+            if [ -s "$f" ]; then
+              echo "$v already present"
+              continue
+            fi
+            mkdir -p "$(dirname "$f")"
+            curl -fsSL --retry 8 --retry-all-errors --retry-delay 5 -C - \
+              "https://repo1.maven.org/maven2/$base/$v/android-all-instrumented-$v.jar" \
+              -o "$f" || \
+            curl -fsSL --retry 8 --retry-all-errors --retry-delay 5 -C - \
+              "https://maven.aliyun.com/repository/public/$base/$v/android-all-instrumented-$v.jar" \
+              -o "$f"
+            ls -la "$f"
+          done
+
       - name: Run unit tests and coverage
+        env:
+          ROBOLECTRIC_MIRROR: https://maven.aliyun.com/repository/public
         run: ./gradlew :app:testDebugUnitTest :app:koverHtmlReportDebug :app:koverXmlReportDebug
 
       - name: Upload test reports
@@ -212,12 +300,102 @@ jobs:
   # gone and a red e2e is again a real failure that blocks a merge: quality
   # gates (ktlint, detekt, Android Lint), unit tests and e2e are all hard
   # requirements.
+  #
+  # The job is a two-entry device matrix. `phone` is the pre-matrix recipe
+  # byte for byte: its `avd-profile` is empty, which the pinned emulator-runner
+  # action (createAvd: "profile.trim() != '' ? --device '...' : ''") turns into
+  # an avdmanager call with no --device flag at all — exactly what the
+  # pre-matrix job ran — and its flow list is untouched. `pixel-fold` re-creates
+  # the same AVD from the same system image with --device pixel_fold (the Pixel
+  # Fold's unfolded 1768x2208 px @ 420dpi screen) and runs the fold-specific
+  # flow 08 instead of the phone suite.
+  #
+  # Why the fold runs one flow, not the whole list: flow 08 is self-contained —
+  # it records the flow-01 parcel itself, so flows 01-06 cannot share the AVD
+  # with it (01 would have already saved the parcel whose absence 08's
+  # single-pane phase asserts) — and flows 02-06 exercise no window-width
+  # decision: search, export, backup, owners and the bin are geometry-agnostic,
+  # so re-running them here would double the e2e wall clock inside the same
+  # 30-minute budget for no new signal. Flow 07 (which resizes a window to
+  # tablet width) is not added either: its `resizeScreen` and
+  # `setDeviceOrientation` steps are not commands in the Maestro CLI this job
+  # installs (no such properties in the OSS parser as of v2.13.0), and flow 08
+  # crosses the 840dp two-pane gate at the fold's own ~841dp landscape without
+  # any resize.
+  #
+  # fail-fast: false keeps a fold-specific failure (AVD profile id, fold
+  # geometry, flow 08) from cancelling the phone run whose green is what gates
+  # the merge.
   e2e:
-    name: e2e (emulator)
+    name: e2e (emulator, ${{ matrix.profile }})
     needs: [quality-ktlint, quality-detekt, quality-lint, unit-test]
     if: needs.changes.outputs.src == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [phone, pixel-fold]
+        include:
+          - profile: phone
+            # Empty, not unset: the action turns an empty value into an
+            # avdmanager call without --device, which is the recipe the
+            # pre-matrix job ran. Flows and the `default` system image are
+            # unchanged from the pre-matrix job. between-flows and
+            # flows-after-rotate render as empty for the phone — the run is
+            # exactly the pre-matrix one.
+            avd-profile: ""
+            avd-target: default
+            avd-api: 30
+            flows: "01-record-land-manual-coordinates 02-search-filter 03-export-csv 04-backup-restore 05-owner-add 06-recently-deleted"
+            # Dash — the runner's /bin/sh — rejects an empty command between
+            # semicolons (`done; ; FLOWS2` is a Syntax error there even though
+            # bash takes it), so the phone carries a literal no-op instead of
+            # an empty field.
+            between-flows: "true"
+            flows-after-rotate: ""
+            # The API-30 image boots comfortably in 3 GiB of guest RAM.
+            emulator-memory: 3072
+          - profile: pixel-fold
+            # Passed to avdmanager as --device pixel_fold. Two inputs are
+            # deliberately NOT the phone's:
+            #
+            # Image flavor: the foldable device profile needs a system image
+            # that carries the emulator's foldable feature, and neither flavor
+            # of the API-30 images ships it — the first two fold runs died at
+            # launch with "Device pixel_fold requires foldable feature, but
+            # the system image does not support. Quit." on `default` AND on
+            # `google_apis`. Pixel Fold AVDs are only creatable on the modern
+            # gphone images, so the fold boots the google_apis image at
+            # API 34, where the feature exists.
+            #
+            # API level: 34 for the reason above. The flow asserts app-level
+            # window-width contracts, which are API-agnostic — every operator
+            # it uses is the same one flows 01-07 run on API 30.
+            avd-profile: pixel_fold
+            avd-target: google_apis
+            avd-api: 34
+            flows: "08-foldable-two-pane"
+            # Run between the first loop and its exit, on the same shell line
+            # (the runner runs each line as its own shell, so nothing written
+            # on one line survives to the next). Two facts drive this command:
+            #
+            # - the pixel_fold AVD's natural orientation is the WIDE one — the
+            #   real device's inner display reports as natural landscape — so
+            #   the emulator boots into 841dp and phase one is the two-pane
+            #   check; the narrow contract is the one that needs help.
+            # - `adb emu rotate` did not move a foldable-profile display out
+            #   of its natural orientation (the run after the rotate still saw
+            #   the two-pane window), so the width change goes through density
+            #   instead: 2208 px at 480dpi is 736dp — under the 840dp two-pane
+            #   gate, over the 600dp rail gate — and `wm density` recreates
+            #   the activity with the new screenWidthDp deterministically.
+            between-flows: 'adb shell wm density 480; sleep 6'
+            flows-after-rotate: "08-foldable-single-pane"
+            # The API-34 image dexopts more at first boot and the first run
+            # raised a launcher ANR mid-flow at 3 GiB; 4 GiB of guest RAM buys
+            # the headroom back without leaving the runner's envelope.
+            emulator-memory: 4096
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -257,9 +435,15 @@ jobs:
       - name: Run Maestro e2e tests
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
-          api-level: 30
+          api-level: ${{ matrix.avd-api }}
           arch: x86_64
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 3072
+          # The matrix's AVD recipe: empty profile + `default` image at API 30
+          # for the phone (byte-identical to the pre-matrix job), pixel_fold +
+          # google_apis at API 34 for the fold — see the matrix comment above
+          # for why the flavors and API levels must differ.
+          profile: ${{ matrix.avd-profile }}
+          target: ${{ matrix.avd-target }}
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory ${{ matrix.emulator-memory }}
           disable-animations: true
           script: |
             # The runner reports "Emulator booted" the moment sys.boot_completed
@@ -314,14 +498,26 @@ jobs:
             # introduction conditionally and the order no longer decides who
             # sees it. A flow that fails does not stop the ones behind it: every
             # result still lands in the summary. One line — the runner runs each
-            # script line as its own shell, so a loop may not span lines.
-            set +e; FAILED=0; for flow in 01-record-land-manual-coordinates 02-search-filter 03-export-csv 04-backup-restore 05-owner-add 06-recently-deleted; do echo "=== Flow $flow ==="; "$HOME/.maestro/bin/maestro" test ".maestro/flows/$flow.yaml" || FAILED=1; done; exit $FAILED
+            # script line as its own shell, so a loop may not span lines. The
+            # list itself comes from the matrix: the phone entry keeps the
+            # pre-matrix list, the fold entry runs the fold's two-phase check
+            # (see the matrix comment above for why). Between the loops the
+            # matrix's between-flows command runs — empty for the phone, the
+            # adb rotation for the fold — and the second loop runs the
+            # flows-after-rotate list. An unset matrix value renders as an
+            # empty string, which a bare `for x in ;` would parse-error on
+            # even inside an untaken branch — bash reads the whole line
+            # before running it — so the second list goes through `set --`
+            # and a positional-count guard instead of a bare for.
+            set +e; FAILED=0; for flow in ${{ matrix.flows }}; do echo "=== Flow $flow ==="; "$HOME/.maestro/bin/maestro" test ".maestro/flows/$flow.yaml" || FAILED=1; done; ${{ matrix.between-flows }}; FLOWS2="${{ matrix.flows-after-rotate }}"; set -- $FLOWS2; if [ $# -gt 0 ]; then for flow in "$@"; do echo "=== Flow $flow ==="; "$HOME/.maestro/bin/maestro" test ".maestro/flows/$flow.yaml" || FAILED=1; done; fi; exit $FAILED
 
+      # The matrix dimension rides in the artifact names: upload-artifact
+      # refuses duplicate names, and both profiles fail in the same step.
       - name: Upload Maestro results
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: maestro-results
+          name: maestro-results-${{ matrix.profile }}
           path: |
             ~/.maestro/tests/**/*
           if-no-files-found: ignore
@@ -330,7 +526,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: emulator-logcat
+          name: emulator-logcat-${{ matrix.profile }}
           path: |
             ~/logcat.txt
             /tmp/adb-screenshot.png

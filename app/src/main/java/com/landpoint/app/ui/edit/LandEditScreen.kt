@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.outlined.BrokenImage
+import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Image
@@ -71,12 +72,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -91,10 +93,13 @@ import com.landpoint.app.location.FixQuality
 import com.landpoint.app.ui.components.rememberCameraPermission
 import com.landpoint.app.ui.components.rememberLocationPermission
 import com.landpoint.app.ui.components.rememberNotificationPermission
+import com.landpoint.app.ui.theme.LocalLandColors
 import com.landpoint.app.util.AreaFormat
 import com.landpoint.app.util.BoundaryEdits
 import com.landpoint.app.util.GeoPoint
 import com.landpoint.app.util.GeoUtils
+import com.landpoint.app.util.Localization
+import com.landpoint.app.util.ParcelOverlapHit
 import com.landpoint.app.util.PolygonMath
 import java.io.File
 import kotlin.math.roundToInt
@@ -107,6 +112,10 @@ fun LandEditScreen(
     onPreview: () -> Unit = {},
     previewSaveSignal: Boolean = false,
     onPreviewSaveConsumed: () -> Unit = {},
+    /** Opens the in-app viewfinder (Phase 9); the result comes back as [capturePhotoPath]. */
+    onCapture: () -> Unit = {},
+    capturePhotoPath: String? = null,
+    onCaptureConsumed: () -> Unit = {},
     viewModel: LandEditViewModel = viewModel(factory = LandEditViewModel.Factory)
 ) {
     // Raised by the preview screen's Save button: the draft belongs to this
@@ -115,6 +124,15 @@ fun LandEditScreen(
         if (previewSaveSignal) {
             onPreviewSaveConsumed()
             viewModel.save(onDone)
+        }
+    }
+    // Raised by the in-app capture screen: the photo was stamped with the fix
+    // the viewfinder showed and persisted before we got here, so attaching is
+    // all that is left — through the same corner binding the intent path uses.
+    LaunchedEffect(capturePhotoPath) {
+        if (!capturePhotoPath.isNullOrEmpty()) {
+            onCaptureConsumed()
+            viewModel.onInAppCaptureResult(capturePhotoPath)
         }
     }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -384,7 +402,8 @@ fun LandEditScreen(
                     Text(
                         stringResource(
                             if (state.isEdit) R.string.edit_title_edit else R.string.edit_title_new
-                        )
+                        ),
+                        modifier = Modifier.semantics { heading() }
                     )
                 },
                 navigationIcon = {
@@ -498,7 +517,8 @@ fun LandEditScreen(
                     onRemoveCorner = viewModel::removeBoundaryPoint,
                     onMoveCornerUp = viewModel::moveBoundaryPointUp,
                     onMoveCornerDown = viewModel::moveBoundaryPointDown,
-                    onCornerPhoto = { index -> photoCornerIndex = index }
+                    onCornerPhoto = { index -> photoCornerIndex = index },
+                    onDismissOverlaps = viewModel::dismissOverlapWarning
                 )
             }
 
@@ -506,6 +526,12 @@ fun LandEditScreen(
                 PhotoSection(
                     photos = state.photos,
                     onTakePhoto = { takeGeneralPhoto() },
+                    onCapturePhoto = {
+                        // The capture screen asks for the camera permission
+                        // itself, so only the corner target is set here.
+                        viewModel.requestPhotoForCorner(null)
+                        onCapture()
+                    },
                     onPickPhoto = { pickGeneralPhoto() },
                     onRemove = viewModel::removePhoto,
                     onCaption = viewModel::setPhotoCaption
@@ -778,13 +804,22 @@ private fun CoordinateSection(
     }
 }
 
-/** Colour-coded so the fix quality reads at a glance, with the word as backup. */
+/**
+ * Colour-coded so the fix quality reads at a glance, with the word as backup.
+ *
+ * The four steps come from the semantic tokens ([LocalLandColors]) — success,
+ * fair, warning, error — so the ramp survives both themes and lives where the
+ * design system owns it. The old literals (#2E7D32 / #558B2F / #EF6C00) were
+ * light-theme values drawn unchanged on a dark surface, where the green pair
+ * fell below WCAG AA for text (the a11y audit, area 3).
+ */
 @Composable
 private fun QualityChip(quality: FixQuality) {
+    val landColors = LocalLandColors.current
     val (labelRes, colour) = when (quality) {
-        FixQuality.EXCELLENT -> R.string.edit_quality_excellent to Color(0xFF2E7D32)
-        FixQuality.GOOD -> R.string.edit_quality_good to Color(0xFF558B2F)
-        FixQuality.FAIR -> R.string.edit_quality_fair to Color(0xFFEF6C00)
+        FixQuality.EXCELLENT -> R.string.edit_quality_excellent to landColors.success
+        FixQuality.GOOD -> R.string.edit_quality_good to landColors.fair
+        FixQuality.FAIR -> R.string.edit_quality_fair to landColors.warning
         FixQuality.POOR -> R.string.edit_quality_poor to MaterialTheme.colorScheme.error
     }
     Text(
@@ -826,7 +861,8 @@ private fun BoundarySection(
     onRemoveCorner: (Int) -> Unit,
     onMoveCornerUp: (Int) -> Unit,
     onMoveCornerDown: (Int) -> Unit,
-    onCornerPhoto: (Int) -> Unit
+    onCornerPhoto: (Int) -> Unit,
+    onDismissOverlaps: () -> Unit
 ) {
     val areaUnit = state.areaUnit
     // While a walk records, every other boundary control edits a shape that is
@@ -961,6 +997,18 @@ private fun BoundarySection(
             }
         }
 
+        // Both warnings stand above the figures for the same reason: the area
+        // under them cannot be trusted, and a warning read afterwards is a
+        // warning read too late. The self-crossing one names the sides to fix;
+        // this one names the neighbours being crossed — the very thing a land
+        // book exists to notice — with the ground shared where the geometry
+        // can state it. Saving is still allowed, and the card dismisses,
+        // because neighbours recorded flush against each other are recorded
+        // correctly too and the user must be able to say they have seen it.
+        if (!state.overlapWarningDismissed && state.overlaps.isNotEmpty()) {
+            OverlapWarningCard(overlaps = state.overlaps, onDismiss = onDismissOverlaps)
+        }
+
         val area = state.areaSqm
         if (area != null) {
             Text(
@@ -1036,6 +1084,86 @@ private fun BoundarySection(
  * a flat "20 m" says nothing about whether the 20.35 went in correctly.
  */
 private fun formatSideLength(metres: Double): String = "%.1f".format(java.util.Locale.getDefault(), metres)
+
+/**
+ * Square metres, whole, in the app's language. An overlap area is a warning's
+ * supporting figure, not a measurement: it says "a chunk of Sawah Pak Endut",
+ * and decimals there would claim a precision the two rings' GPS corners do not
+ * carry between them.
+ */
+private fun formatOverlapArea(sqm: Double): String = "%.0f".format(Localization.numberLocale(), sqm)
+
+/**
+ * The warning that this boundary runs into land already in the book — one row
+ * per parcel crossed, naming it and, when computable, how much ground the two
+ * shapes share. A parcel with no figure still names itself: the boundaries
+ * were seen crossing, which is not in doubt; only the size is (see
+ * [com.landpoint.app.util.PolygonOverlap] for when that happens).
+ *
+ * Dismissible, because a boundary that shares an edge with its neighbour is
+ * recorded correctly, and the user — not the check — decides when a warning
+ * has been read. The dismissal holds only while the same parcels keep
+ * crossing; a new one re-opens the card.
+ */
+@Composable
+private fun OverlapWarningCard(overlaps: List<ParcelOverlapHit>, onDismiss: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Icon(
+                Icons.Outlined.WarningAmber,
+                contentDescription = null,
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .size(18.dp)
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    pluralStringResource(R.plurals.boundary_overlap_title, overlaps.size, overlaps.size),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                overlaps.forEach { hit ->
+                    Text(
+                        text = hit.areaSqm
+                            ?.let { area ->
+                                stringResource(R.string.boundary_overlap_parcel, hit.name, formatOverlapArea(area))
+                            }
+                            ?: hit.name,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+            // No size override: a plain IconButton keeps Material's 48dp touch
+            // target. The old `Modifier.size(32.dp)` sat outside the button's
+            // own minimum-interactive modifier and quietly clamped the whole
+            // button — icon, ripple and hit area — to 32dp, below every touch
+            // target guideline (a11y audit, area 2). The 18dp glyph is the
+            // visual; the target is the button.
+            IconButton(onClick = onDismiss) {
+                Icon(
+                    Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.boundary_overlap_dismiss),
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+    }
+}
 
 /**
  * Three digits, the way a bearing is written on a survey letter, so 45° reads as
@@ -1810,6 +1938,7 @@ private fun WalkControls(state: LandEditUiState, onStartWalk: () -> Unit, onStop
 private fun PhotoSection(
     photos: List<EditPhoto>,
     onTakePhoto: () -> Unit,
+    onCapturePhoto: () -> Unit,
     onPickPhoto: () -> Unit,
     onRemove: (EditPhoto) -> Unit,
     onCaption: (EditPhoto, String) -> Unit
@@ -1863,13 +1992,21 @@ private fun PhotoSection(
         }
 
         // FlowRow for the same reason as the boundary controls above: the
-        // camera and gallery buttons each carry an icon and a label, and an
-        // unweighted Row would squeeze the second one letter-per-line rather
+        // camera buttons and gallery button each carry an icon and a label, and
+        // an unweighted Row would squeeze the second one letter-per-line rather
         // than let it wrap to the next line.
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(onClick = onTakePhoto) {
                 Icon(Icons.Outlined.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text("  " + stringResource(R.string.photo_camera))
+            }
+            // The in-app viewfinder (Phase 9) beside the intent camera: same
+            // row, because choosing between them is one decision. The intent
+            // path stays for a refused permission or a camera CameraX cannot
+            // drive; the viewfinder adds the live coordinates while framing.
+            OutlinedButton(onClick = onCapturePhoto) {
+                Icon(Icons.Outlined.CenterFocusStrong, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text("  " + stringResource(R.string.capture_open))
             }
             OutlinedButton(onClick = onPickPhoto) {
                 Icon(Icons.Outlined.Image, contentDescription = null, modifier = Modifier.size(18.dp))

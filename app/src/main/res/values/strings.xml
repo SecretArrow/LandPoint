@@ -42,7 +42,7 @@
     <!-- Tools tab card grid (docs/IMPLEMENTATION_PLAN.md Phase 5, item 2).
          One-line summaries on purpose: the card is a door, not a dashboard. -->
     <string name="tools_export_title">Export</string>
-    <string name="tools_export_summary">CSV, GPX, KML — and a PDF per parcel</string>
+    <string name="tools_export_summary">CSV, GPX, KML, KMZ — and a PDF per parcel</string>
     <string name="tools_backup_title">Backup</string>
     <string name="tools_backup_summary">One file with every record and photo, passcode-locked if you like</string>
     <string name="tools_restore_title">Restore</string>
@@ -288,6 +288,15 @@
     <string name="corner_dialog_title_edit">Corner %1$d</string>
     <string name="corner_dialog_title_insert">New corner %1$d</string>
     <string name="boundary_self_crossing">Sides %1$d and %2$d cross each other, so the outline is not a single enclosed shape and the area below is not the ground it covers. Usually one corner is out of sequence — move it earlier or later.</string>
+    <!-- The editor's overlap warning: another live parcel's boundary crosses this one.
+         Each line under the title is the neighbour's name and, when the geometry can
+         state it, how much ground the two shapes share. -->
+    <plurals name="boundary_overlap_title">
+        <item quantity="one">Overlaps another parcel</item>
+        <item quantity="other">Overlaps %1$d parcels</item>
+    </plurals>
+    <string name="boundary_overlap_parcel">%1$s · %2$s m²</string>
+    <string name="boundary_overlap_dismiss">Dismiss</string>
     <string name="boundary_from_neighbour">Take corners from a neighbour</string>
     <string name="corner_dialog_title_bearing">Corner %1$d, measured from corner %2$d</string>
     <string name="corner_dialog_bearing">Bearing (° from north)</string>
@@ -370,6 +379,14 @@
     <string name="msg_no_camera_app">No camera app is available on this device</string>
     <string name="msg_camera_permission_needed">Camera permission is needed to take a photo</string>
     <string name="permission_camera_blocked_body">Android will not ask again. The camera permission has to be switched on for LandPoint in the system settings.</string>
+    <!-- In-app capture (Phase 9): the viewfinder opened from the photo section.
+         The rationale mirrors the location permission's copy (permission_body):
+         what the permission buys the user, then the same privacy line. -->
+    <string name="capture_open">Open camera</string>
+    <string name="capture_title">Take photo</string>
+    <string name="capture_unavailable">The camera on this device cannot be opened inside the app. Take photos with the Camera button on the form instead.</string>
+    <string name="capture_permission_title">Camera permission needed</string>
+    <string name="capture_permission_body">LandPoint needs the camera to frame the photo and stamp the coordinates onto it. Nothing leaves your device.</string>
     <string name="msg_no_browser_app">No browser is available to open that link</string>
 
     <!-- Detail -->
@@ -473,12 +490,17 @@
     <string name="settings_export_pdf">Export PDF report</string>
     <string name="settings_export_gpx">Export GPX (GPS apps)</string>
     <string name="settings_export_kml">Export KML (Google Earth)</string>
+    <string name="settings_export_kmz">Export KMZ (Google Earth, zipped)</string>
     <string name="settings_section_offline">Offline maps</string>
     <string name="settings_offline_explainer">Two ways to work with no signal. Download an area of the street map from inside the app, or add a .pmtiles map file you already have — that one is drawn on your phone and uses no data at all.</string>
     <string name="settings_offline_areas">Downloaded areas</string>
     <string name="settings_offline_add">Add map file (.pmtiles)</string>
     <string name="settings_offline_get">How to make your own map file</string>
     <string name="settings_offline_get_hint">One .pmtiles file holds a whole region. The Protomaps documentation explains how to cut one for your area and put it on the phone.</string>
+    <string name="settings_auto_prefetch_tiles">Auto-prefetch offline tiles on Wi-Fi</string>
+    <string name="settings_auto_prefetch_tiles_hint">When on Wi-Fi with at least %1$d%% battery, fetch map tiles around your saved parcels every 12 hours so they are ready offline. Nothing is downloaded on mobile data or a low battery.</string>
+    <string name="settings_prefetch_refresh_now">Refresh offline tiles now</string>
+    <string name="settings_prefetch_refresh_done">Tile refresh queued. It will run when the Wi-Fi and battery gate is met.</string>
     <string name="settings_offline_kind_vector">Vector map, drawn on this device</string>
     <string name="settings_offline_kind_raster">Tile archive</string>
     <string name="settings_offline_kind_unreadable">Damaged — cannot be drawn</string>
@@ -516,6 +538,7 @@
     <string name="coord_format_dms">Degrees, minutes, seconds (6°54\'53\"S)</string>
 
     <string name="settings_section_area_unit">Area unit</string>
+    <string name="settings_section_map_source">Map source</string>
     <string name="area_unit_sqm">Square metres (m²)</string>
     <string name="area_unit_are">Are (1 are = 100 m²)</string>
     <string name="area_unit_hectare">Hectares (ha)</string>
@@ -622,6 +645,15 @@
     <string name="settings_app_lock_unavailable">Set a screen lock or fingerprint on this phone first.</string>
     <string name="settings_secure_screen">Block screenshots</string>
     <string name="settings_secure_screen_hint">Keeps the app out of the recent-apps preview and stops screenshots and screen recording.</string>
+    <!-- Opt-in crash reporting: off by default, and the row only arms on builds
+         that ship an endpoint (see docs/DECISIONS.md ADR-011). The hint names
+         the report's whole content so the choice is informed. -->
+    <string name="settings_crash_reports">Crash reports</string>
+    <string name="settings_crash_reports_hint">Off by default. When on, a crash sends a short note — the error\'s stack trace and the app and Android versions. Nothing from your records, photos, or anything else on this phone.</string>
+    <string name="settings_crash_reports_no_endpoint">No crash-report endpoint is configured for this build, so reports stay off.</string>
+    <!-- The toast ACRA raises the moment a crash is handled: one line, no
+         buttons, so field work is interrupted by as little as a crash allows. -->
+    <string name="crash_report_toast">Sending crash report…</string>
     <string name="lock_title">LandPoint is locked</string>
     <string name="lock_message">Unlock to see your land records.</string>
     <string name="lock_unlock">Unlock</string>
@@ -652,6 +684,8 @@
     <string name="map_style_note">Aerial imagery shows the ground as a camera saw it on one day. Use it to recognise the place — never as evidence of where a boundary runs.</string>
     <string name="basemap_street">Street map</string>
     <string name="basemap_street_summary">Roads, place names and buildings. Needs a connection.</string>
+    <string name="basemap_osm">OpenStreetMap</string>
+    <string name="basemap_osm_summary">The standard OpenStreetMap tiles — the map as drawn by its volunteers. Needs a connection.</string>
     <string name="basemap_satellite">Satellite</string>
     <string name="basemap_satellite_summary">Aerial photographs — fields, roofs and trees as they are. Sharpest over towns; closer in than the photographs go they are simply enlarged, so the scale bar still reaches 2 m. Needs a connection.</string>
     <string name="basemap_terrain">Terrain</string>
@@ -663,6 +697,7 @@
          download control: a control that is off for no stated reason reads as a bug. -->
     <string name="offline_refused_satellite">Esri does not permit its imagery to be stored for offline use. To have photographs without a signal, import an archive you are licensed to hold.</string>
     <string name="offline_refused_terrain">OpenTopoMap is run by volunteers and its terms do not permit downloading tiles in bulk.</string>
+    <string name="offline_refused_osm">OpenStreetMap\'s tile servers are funded by donations and their policy does not permit caching their tiles for offline use. For OpenStreetMap\'s map without a signal, save the street map instead — the same data, drawn by a host that allows it.</string>
     <string name="offline_refused_imported">This map is already on your phone.</string>
     <!-- Floating map controls. -->
     <string name="map_zoom_in">Zoom in</string>

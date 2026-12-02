@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.landpoint.app.PendingDeletes
 import com.landpoint.app.R
+import com.landpoint.app.data.BasemapMode
 import com.landpoint.app.data.LandRepository
 import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.data.db.DatabaseCipher
@@ -18,10 +19,13 @@ import com.landpoint.app.data.export.PdfExporter
 import com.landpoint.app.map.offline.ArchiveStore
 import com.landpoint.app.map.offline.CopyFailed
 import com.landpoint.app.map.offline.Damaged
+import com.landpoint.app.map.offline.MapKind
 import com.landpoint.app.map.offline.OfflineArchive
 import com.landpoint.app.map.offline.OfflineDownloadCoordinator
 import com.landpoint.app.map.offline.PmtilesResult
+import com.landpoint.app.map.offline.TilePrefetchPlan
 import com.landpoint.app.map.offline.UnsupportedType
+import com.landpoint.app.ui.application
 import com.landpoint.app.ui.container
 import com.landpoint.app.util.AppStrings
 import com.landpoint.app.util.Localization
@@ -40,6 +44,20 @@ data class SettingsUiState(
     val coordFormat: SettingsRepository.CoordFormat = SettingsRepository.CoordFormat.DECIMAL,
     val units: SettingsRepository.Units = SettingsRepository.Units.METRIC,
     val areaUnit: SettingsRepository.AreaUnit = SettingsRepository.AreaUnit.SQM,
+    /**
+     * Which map the screens draw, resolved against what is on the device — the
+     * same answer [com.landpoint.app.ui.components.MapPrefsViewModel] gives the
+     * map screens, read here so Settings can offer the same choice as a section
+     * rather than only a sheet. Resolved (never null) so the section's radio
+     * buttons have a truth to show even before the stored preference emits.
+     */
+    val basemap: BasemapMode = BasemapMode.STREET,
+    /**
+     * Whether an imported vector map exists, which decides if [BasemapMode.IMPORTED]
+     * can be picked at all. Derived from the offline archives already listed in this
+     * state rather than a second read of the same directory.
+     */
+    val hasVectorMap: Boolean = false,
     val privacy: SettingsRepository.Privacy = SettingsRepository.Privacy(),
     val duplicateStrategy: DuplicateStrategy = DuplicateStrategy.SKIP,
     /** Set while a password-protected archive is waiting to be unlocked. */
@@ -52,6 +70,16 @@ data class SettingsUiState(
     val downloadedAreas: Int = 0,
     /** How many parcels are sitting in the recently-deleted bin. */
     val binCount: Int = 0,
+    /**
+     * Whether the periodic tile-prefetch job is allowed to run. Off by default;
+     * surfaced so the Settings switch shows the same value the worker reads.
+     */
+    val autoPrefetchTiles: Boolean = false,
+    /**
+     * The battery percentage the prefetch gate enforces, formatted into the
+     * switch's hint so the user reads the same number the gate does.
+     */
+    val prefetchBatteryThreshold: Int = TilePrefetchPlan.DEFAULT_BATTERY_THRESHOLD_PERCENT,
     val isBusy: Boolean = false,
     val message: String? = null
 )
@@ -66,7 +94,34 @@ data class RestorePrompt(val uri: Uri, val wrong: Boolean = false)
 private data class TaskState(val busy: Boolean, val message: String?, val strategy: DuplicateStrategy, val restorePrompt: RestorePrompt?)
 
 /** Offline map state, read off the filesystem rather than from a Flow. */
-private data class OfflineState(val archives: List<OfflineArchive> = emptyList(), val archiveBytes: Long = 0, val downloadedAreas: Int = 0)
+private data class OfflineState(
+    val archives: List<OfflineArchive> = emptyList(),
+    val archiveBytes: Long = 0,
+    val downloadedAreas: Int = 0
+) {
+    /**
+     * Whether one of the archives is a vector map. Raster archives are imagery,
+     * which [MapKind.RASTER_ARCHIVE] covers: they do not make IMPORTED a
+     * basemap, they are what a raster archive is drawn through already.
+     */
+    val hasVectorMap: Boolean get() = archives.any { it.kind == MapKind.VECTOR }
+}
+
+/**
+ * The two prefetch flows paired, to stay inside combine()'s five-flow limit the
+ * rest of this ViewModel already leans on.
+ */
+private data class PrefetchState(val enabled: Boolean = false, val threshold: Int = TilePrefetchPlan.DEFAULT_BATTERY_THRESHOLD_PERCENT)
+
+/**
+ * The stored basemap, grouped with the coordinate format and privacy pair — the
+ * three-flow group it joined rather than a sixth branch of the outer combine.
+ */
+private data class BasemapAnd(
+    val basemap: BasemapMode?,
+    val format: SettingsRepository.CoordFormat,
+    val privacy: SettingsRepository.Privacy
+)
 
 class SettingsViewModel(
     private val settings: SettingsRepository,
@@ -85,7 +140,13 @@ class SettingsViewModel(
     private val archiveStore: ArchiveStore,
     private val downloads: OfflineDownloadCoordinator,
     private val strings: AppStrings,
-    private val pendingDeletes: PendingDeletes
+    private val pendingDeletes: PendingDeletes,
+    /**
+     * Application context, for enqueuing the one-shot prefetch work behind the
+     * "Refresh offline tiles now" action. Held as the application context so the
+     * ViewModel does not outlive whatever screen launched it.
+     */
+    private val appContext: android.content.Context
 ) : ViewModel() {
 
     private val busy = MutableStateFlow(false)
@@ -100,8 +161,19 @@ class SettingsViewModel(
             settings.darkMode,
             settings.dynamicColor
         ) { lang, dark, dynamic -> Triple(lang, dark, dynamic) },
-        combine(settings.coordFormat, settings.privacy) { format, privacy -> format to privacy },
-        combine(settings.units, settings.areaUnit) { units, area -> units to area },
+        // Grouped with the coordinate format to stay inside combine()'s
+        // five-flow limit: like it, this is a stored preference that resolves
+        // against device state (here, whether the chosen IMPORTED can draw).
+        combine(settings.basemap, settings.coordFormat, settings.privacy) { basemap, format, privacy ->
+            BasemapAnd(basemap, format, privacy)
+        },
+        combine(
+            settings.units,
+            settings.areaUnit,
+            combine(settings.autoPrefetchTiles, settings.prefetchBatteryThreshold) { on, threshold ->
+                PrefetchState(enabled = on, threshold = threshold)
+            }
+        ) { units, area, prefetch -> Triple(units, area, prefetch) },
         // Paired to stay inside combine()'s five-flow limit.
         combine(repository.observeCount(), repository.observeRecentlyDeletedCount(), offline) { count, binCount, maps ->
             Triple(count, binCount, maps)
@@ -109,10 +181,10 @@ class SettingsViewModel(
         combine(busy, message, duplicateStrategy, restorePrompt) { b, m, d, prompt ->
             TaskState(b, m, d, prompt)
         }
-    ) { appearance, formatAndPrivacy, unitsAndArea, countAndMaps, task ->
+    ) { appearance, basemapAndFormat, unitsAndArea, countAndMaps, task ->
         val (language, dark, dynamic) = appearance
-        val (format, privacy) = formatAndPrivacy
-        val (units, areaUnit) = unitsAndArea
+        val (storedBasemap, format, privacy) = basemapAndFormat
+        val (units, areaUnit, prefetch) = unitsAndArea
         val (count, binCount, maps) = countAndMaps
         SettingsUiState(
             language = language,
@@ -122,6 +194,8 @@ class SettingsViewModel(
             units = units,
             areaUnit = areaUnit,
             privacy = privacy,
+            basemap = BasemapMode.resolve(storedBasemap, maps.hasVectorMap),
+            hasVectorMap = maps.hasVectorMap,
             duplicateStrategy = task.strategy,
             restorePrompt = task.restorePrompt,
             landCount = count,
@@ -129,6 +203,8 @@ class SettingsViewModel(
             offlineArchives = maps.archives,
             archiveBytes = maps.archiveBytes,
             downloadedAreas = maps.downloadedAreas,
+            autoPrefetchTiles = prefetch.enabled,
+            prefetchBatteryThreshold = prefetch.threshold,
             isBusy = task.busy,
             message = task.message
         )
@@ -165,6 +241,20 @@ class SettingsViewModel(
         viewModelScope.launch { settings.setUnits(units) }
     }
 
+    /**
+     * The basemap the map screens will draw after this. The same write the
+     * map-screen sheet makes through
+     * [com.landpoint.app.ui.components.MapPrefsViewModel.select], so a choice
+     * made here and a choice made there can never drift apart.
+     *
+     * The resolved mode can differ from the stored one for the one case that
+     * resolves itself: picking IMPORTED without an imported map is the sheet's
+     * unselectable row, not something this setter has to guard.
+     */
+    fun setBasemap(mode: BasemapMode) {
+        viewModelScope.launch { settings.setBasemap(mode) }
+    }
+
     fun setAreaUnit(unit: SettingsRepository.AreaUnit) {
         viewModelScope.launch { settings.setAreaUnit(unit) }
     }
@@ -175,6 +265,16 @@ class SettingsViewModel(
 
     fun setSecureScreen(enabled: Boolean) {
         viewModelScope.launch { settings.setSecureScreen(enabled) }
+    }
+
+    /**
+     * Stores the crash-reporting switch (ADR-011). Whether reporting can actually
+     * arm is decided downstream — the row is disabled on builds without an
+     * endpoint, and the gate in [com.landpoint.app.crash.CrashReporting] checks
+     * both answers before touching ACRA.
+     */
+    fun setCrashReports(enabled: Boolean) {
+        viewModelScope.launch { settings.setCrashReports(enabled) }
     }
 
     /**
@@ -190,6 +290,31 @@ class SettingsViewModel(
 
     fun setStripPhotoLocation(enabled: Boolean) {
         viewModelScope.launch { settings.setStripPhotoLocation(enabled) }
+    }
+
+    /**
+     * Stores the auto-prefetch switch. Whether the periodic job is actually
+     * scheduled is decided in [com.landpoint.app.LandPointApp], which watches
+     * this same flow and brings the schedule up or down — the switch and the
+     * schedule can never disagree for longer than it takes the flow to emit.
+     */
+    fun setAutoPrefetchTiles(enabled: Boolean) {
+        viewModelScope.launch { settings.setAutoPrefetchTiles(enabled) }
+    }
+
+    /**
+     * The "Refresh offline tiles now" action: enqueues a one-shot prefetch that
+     * runs through the same WiFi-and-battery gate as the periodic job.
+     *
+     * The gate is re-checked inside the worker, so this is safe to offer even
+     * when auto-prefetch is off — someone who wants the tiles once without the
+     * background job is exactly the use case. Nothing is awaited here: the
+     * worker runs on WorkManager's own scheduler, and a snackbar says the run
+     * was queued rather than pretending it has already finished.
+     */
+    fun refreshTilesNow() {
+        com.landpoint.app.map.offline.TilePrefetchWorker.runNow(appContext)
+        message.value = strings.get(R.string.settings_prefetch_refresh_done)
     }
 
     fun setDuplicateStrategy(strategy: DuplicateStrategy) {
@@ -285,6 +410,16 @@ class SettingsViewModel(
     fun exportKml(uri: Uri) = runTask {
         val lands = repository.getAllLands()
         val result = importExport.exportKml(uri, lands)
+        if (result.isFailure) {
+            strings.get(R.string.msg_geo_export_failed, result.error ?: "")
+        } else {
+            strings.plural(R.plurals.msg_exported, result.count)
+        }
+    }
+
+    fun exportKmz(uri: Uri) = runTask {
+        val lands = repository.getAllLands()
+        val result = importExport.exportKmz(uri, lands)
         if (result.isFailure) {
             strings.get(R.string.msg_geo_export_failed, result.error ?: "")
         } else {
@@ -461,7 +596,8 @@ class SettingsViewModel(
                     c.archiveStore,
                     c.offlineDownloads,
                     c.strings,
-                    c.pendingDeletes
+                    c.pendingDeletes,
+                    appContext = application()
                 )
             }
         }

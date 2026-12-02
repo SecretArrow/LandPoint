@@ -1,0 +1,56 @@
+# E2E 8b — the single-pane contract at a narrowed fold width (~736dp).
+#
+# Phase two of two. The CI job raises the emulator's density between this and
+# the two-pane phase (08-foldable-two-pane.yaml) with `adb shell wm density` —
+# at 2208 px of physical width, 480dpi maps to 2208 / 3.0 = 736dp, under the
+# 840dp two-pane gate and over the 600dp rail gate, so the same physical
+# window now renders the single-pane layout. The density route replaces an
+# earlier rotation attempt: `adb emu rotate` turned out not to move a
+# foldable-profile display out of its natural orientation (the two-pane phase
+# after the rotate saw the same two-pane window), while `wm density` changes
+# the px-per-dp mapping deterministically and recreates the activity with the
+# new screenWidthDp.
+#
+# The px->dp arithmetic is in 08a's header. Precondition: this phase runs
+# AFTER 08a, so the parcel "Kebun Percobaan" exists — the list is not empty
+# here, and the single-pane contract is asserted on the recorded row instead
+# of on the empty state.
+appId: com.landpoint.app.debug
+name: 08b-foldable-single-pane
+tags:
+- foldable
+---
+- launchApp
+
+# The introduction was dismissed in phase one and that survives the density
+# change's activity recreate; the conditionals stay so a re-run against a
+# fresh install still passes.
+- runFlow:
+    when:
+      visible: '^Wait$'
+    commands:
+      - tapOn: '^Wait$'
+
+- runFlow:
+    when:
+      visible: '^(Skip|Lewati)$'
+    commands:
+      - tapOn: '^(Skip|Lewati)$'
+
+# The single-pane contract at 736dp: the record's row is on screen (the list
+# half occupies the whole window), and the nothing-chosen placeholder — the
+# two-pane layout's second half — is NOT. The placeholder exists only inside
+# LandListDetailPane, so its absence at this width is what separates the
+# single-pane layout from the two-pane one; the row's presence alongside that
+# absence is what separates "single pane with content" from "two panes with a
+# chosen record", which would also hide the placeholder.
+- extendedWaitUntil:
+    visible: 'Kebun Percobaan'
+    timeout: 15000
+- assertNotVisible: '^(No land chosen|Belum ada tanah dipilih)$'
+
+# The destinations still ride in the rail (736dp >= 600dp), so the Add entry
+# of the speed dial is its icon-only form, matched by contentDescription.
+- extendedWaitUntil:
+    visible: '^(Add parcel|Tambah bidang)$'
+    timeout: 15000

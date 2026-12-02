@@ -43,7 +43,7 @@
     <!-- Kisi kartu tab Alat (docs/IMPLEMENTATION_PLAN.md Fase 5, butir 2).
          Ringkasan satu baris memang sengaja: kartunya pintu, bukan dasbor. -->
     <string name="tools_export_title">Ekspor</string>
-    <string name="tools_export_summary">CSV, GPX, KML — dan PDF per bidang</string>
+    <string name="tools_export_summary">CSV, GPX, KML, KMZ — dan PDF per bidang</string>
     <string name="tools_backup_title">Cadangan</string>
     <string name="tools_backup_summary">Satu berkas berisi seluruh catatan dan foto, bisa dikunci sandi</string>
     <string name="tools_restore_title">Pulihkan</string>
@@ -280,6 +280,14 @@
     <string name="corner_dialog_title_edit">Sudut %1$d</string>
     <string name="corner_dialog_title_insert">Sudut baru %1$d</string>
     <string name="boundary_self_crossing">Sisi %1$d dan %2$d saling menyilang, jadi garisnya bukan satu bidang tertutup dan luas di bawah bukan tanah yang dicakupnya. Biasanya ada satu sudut yang urutannya salah — pindahkan ke atas atau ke bawah.</string>
+    <!-- Peringatan irisan batas di editor: batas bidang lain melintasi bidang ini.
+         Tiap baris di bawah judul memuat nama bidang yang beririsan dan, bila geometrinya
+         bisa menghitungnya, berapa tanah yang dicakup keduanya. -->
+    <plurals name="boundary_overlap_title">
+        <item quantity="other">Beririsan dengan %1$d bidang lain</item>
+    </plurals>
+    <string name="boundary_overlap_parcel">%1$s · %2$s m²</string>
+    <string name="boundary_overlap_dismiss">Tutup</string>
     <string name="boundary_from_neighbour">Ambil sudut dari lahan tetangga</string>
     <string name="corner_dialog_title_bearing">Sudut %1$d, diukur dari sudut %2$d</string>
     <string name="corner_dialog_bearing">Azimut (° dari utara)</string>
@@ -360,6 +368,12 @@
     <string name="msg_no_camera_app">Tidak ada aplikasi kamera di perangkat ini</string>
     <string name="msg_camera_permission_needed">Izin kamera diperlukan untuk mengambil foto</string>
     <string name="permission_camera_blocked_body">Android tidak akan menanyakannya lagi. Izin kamera harus dinyalakan untuk LandPoint di setelan sistem.</string>
+    <!-- Kamera dalam aplikasi (Fase 9): layar bidik yang dibuka dari bagian foto. -->
+    <string name="capture_open">Buka kamera</string>
+    <string name="capture_title">Ambil foto</string>
+    <string name="capture_unavailable">Kamera di perangkat ini tidak bisa dibuka di dalam aplikasi. Ambil foto dengan tombol Kamera pada formulir.</string>
+    <string name="capture_permission_title">Izin kamera diperlukan</string>
+    <string name="capture_permission_body">LandPoint memerlukan kamera untuk membingkai foto dan mencetak koordinat ke atasnya. Tidak ada data yang keluar dari perangkat Anda.</string>
     <string name="msg_no_browser_app">Tidak ada peramban untuk membuka tautan itu</string>
 
     <!-- Rincian -->
@@ -460,12 +474,17 @@
     <string name="settings_export_pdf">Ekspor laporan PDF</string>
     <string name="settings_export_gpx">Ekspor GPX (aplikasi GPS)</string>
     <string name="settings_export_kml">Ekspor KML (Google Earth)</string>
+    <string name="settings_export_kmz">Ekspor KMZ (Google Earth, zip)</string>
     <string name="settings_section_offline">Peta luring</string>
     <string name="settings_offline_explainer">Ada dua cara bekerja tanpa sinyal. Unduh satu area peta jalan langsung dari dalam aplikasi, atau tambahkan berkas peta .pmtiles yang sudah Anda miliki — yang ini digambar di HP Anda dan sama sekali tidak memakai kuota.</string>
     <string name="settings_offline_areas">Area yang sudah diunduh</string>
     <string name="settings_offline_add">Tambah berkas peta (.pmtiles)</string>
     <string name="settings_offline_get">Cara membuat berkas peta sendiri</string>
     <string name="settings_offline_get_hint">Satu berkas .pmtiles memuat seluruh wilayah. Dokumentasi Protomaps menjelaskan cara memotongnya untuk daerah Anda lalu memindahkannya ke HP.</string>
+    <string name="settings_auto_prefetch_tiles">Pra-ambil otomatis tile luring di Wi-Fi</string>
+    <string name="settings_auto_prefetch_tiles_hint">Saat terhubung Wi-Fi dengan baterai minimal %1$d%%, ambil tile peta di sekitar persil Anda setiap 12 jam agar siap dipakai luring. Tidak ada unduhan pada data seluler atau baterai lemah.</string>
+    <string name="settings_prefetch_refresh_now">Segarkan tile luring sekarang</string>
+    <string name="settings_prefetch_refresh_done">Segarkan tile diantrekan. Akan berjalan saat gerbang Wi-Fi dan baterai terpenuhi.</string>
     <string name="settings_offline_kind_vector">Peta vektor, digambar di perangkat ini</string>
     <string name="settings_offline_kind_raster">Arsip tile</string>
     <string name="settings_offline_kind_unreadable">Rusak — tidak bisa digambar</string>
@@ -502,6 +521,7 @@
     <string name="coord_format_dms">Derajat, menit, detik (6°54\'53\"S)</string>
 
     <string name="settings_section_area_unit">Satuan luas</string>
+    <string name="settings_section_map_source">Sumber peta</string>
     <string name="area_unit_sqm">Meter persegi (m²)</string>
     <string name="area_unit_are">Are (1 are = 100 m²)</string>
     <string name="area_unit_hectare">Hektare (ha)</string>
@@ -602,6 +622,16 @@
     <string name="settings_app_lock_unavailable">Atur dulu kunci layar atau sidik jari di HP ini.</string>
     <string name="settings_secure_screen">Cegah tangkapan layar</string>
     <string name="settings_secure_screen_hint">Aplikasi tidak muncul di pratinjau aplikasi terkini, serta tangkapan dan rekaman layar dicegah.</string>
+    <!-- Laporan kerusakan bersifat opt-in: nonaktif secara bawaan, dan baris ini
+         hanya aktif pada build yang menyertakan endpoint (lihat
+         docs/DECISIONS.md ADR-011). Isi laporan disebutkan utuh agar pilihannya
+         terinformasi. -->
+    <string name="settings_crash_reports">Laporan kerusakan</string>
+    <string name="settings_crash_reports_hint">Nonaktif secara bawaan. Saat aktif, sebuah kerusakan mengirim catatan singkat — jejak error (stack trace) beserta versi aplikasi dan versi Android. Tidak ada data dari catatan lahan, foto, atau data lain di HP ini.</string>
+    <string name="settings_crash_reports_no_endpoint">Build ini belum dikonfigurasi dengan endpoint laporan kerusakan, jadi laporan tetap nonaktif.</string>
+    <!-- Toast yang ACRA tampilkan saat kerusakan ditangani: satu baris, tanpa
+         tombol, agar pekerjaan di lapangan terganggu sesedikit mungkin. -->
+    <string name="crash_report_toast">Mengirim laporan kerusakan…</string>
     <string name="lock_title">LandPoint terkunci</string>
     <string name="lock_message">Buka kunci untuk melihat data tanah Anda.</string>
     <string name="lock_unlock">Buka kunci</string>
@@ -632,6 +662,8 @@
     <string name="map_style_note">Citra udara adalah gambar permukaan tanah pada satu hari, bukan hasil ukur. Pakai untuk mengenali lokasinya — jangan sebagai bukti letak batas.</string>
     <string name="basemap_street">Peta jalan</string>
     <string name="basemap_street_summary">Jalan, nama tempat, dan bangunan. Perlu koneksi.</string>
+    <string name="basemap_osm">OpenStreetMap</string>
+    <string name="basemap_osm_summary">Tile OpenStreetMap standar — peta yang digambar para sukarelawannya. Perlu koneksi.</string>
     <string name="basemap_satellite">Satelit</string>
     <string name="basemap_satellite_summary">Foto udara — sawah, atap, dan pohon apa adanya. Paling tajam di area kota; lebih dekat dari citra yang ada, gambarnya hanya diperbesar, sehingga bar skala tetap mencapai 2 m. Perlu koneksi.</string>
     <string name="basemap_terrain">Rupa bumi</string>
@@ -643,6 +675,7 @@
          download control: a control that is off for no stated reason reads as a bug. -->
     <string name="offline_refused_satellite">Esri tidak mengizinkan citranya disimpan untuk dipakai offline. Untuk punya foto udara tanpa sinyal, impor arsip yang Anda berhak simpan.</string>
     <string name="offline_refused_terrain">OpenTopoMap dijalankan sukarelawan dan ketentuannya tidak mengizinkan pengunduhan tile secara massal.</string>
+    <string name="offline_refused_osm">Server tile OpenStreetMap dibiayai donasi dan ketentuannya tidak mengizinkan tile-nya disimpan untuk dipakai offline. Untuk peta OpenStreetMap tanpa sinyal, simpan peta jalan saja — datanya sama, digambar oleh penyedia yang mengizinkannya.</string>
     <string name="offline_refused_imported">Peta ini sudah ada di HP Anda.</string>
     <!-- Floating map controls. -->
     <string name="map_zoom_in">Perbesar</string>

@@ -17,6 +17,7 @@ import com.landpoint.app.location.WalkRecorder
 import com.landpoint.app.location.WalkState
 import com.landpoint.app.util.AppStrings
 import com.landpoint.app.util.GeoPoint
+import java.io.File
 import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -333,6 +334,30 @@ class LandEditViewModelTest {
         assertEquals(1, state.boundary.size)
         assertTrue(state.draftBoundary.isEmpty())
         assertFalse(state.isPickerOpen)
+    }
+
+    /**
+     * The in-app capture screen (Phase 9) returns a path it has already stamped
+     * and persisted; the editor's only job is to attach it — and a photo taken
+     * from a corner button binds to that corner, exactly like the intent path's.
+     */
+    @Test
+    fun `an in-app capture result attaches and binds to the pending corner`() {
+        val path = File(context.filesDir, "images/photo_inapp.jpg")
+            .apply {
+                parentFile?.mkdirs()
+                writeText("jpeg bytes")
+            }
+            .absolutePath
+
+        viewModel.requestPhotoForCorner("corner-1")
+        viewModel.onInAppCaptureResult(path)
+
+        val photo = viewModel.uiState.value.photos.single()
+        assertEquals(path, photo.path)
+        assertEquals("corner-1", photo.cornerId)
+        // Consumed: the next photo must not quietly land on the same corner.
+        assertNull(viewModel.uiState.value.pendingPhotoCornerId)
     }
 }
 

@@ -344,19 +344,27 @@ jobs:
             # unchanged from the pre-matrix job.
             avd-profile: ""
             avd-target: default
+            avd-api: 30
             flows: "01-record-land-manual-coordinates 02-search-filter 03-export-csv 04-backup-restore 05-owner-add 06-recently-deleted"
           - profile: pixel-fold
-            # Passed to avdmanager as --device pixel_fold. The system image is
-            # deliberately NOT the phone's: the foldable device profile needs a
-            # system image that carries the emulator's foldable feature, and
-            # the API-30 `default` images do not ship it — the first fold run
-            # died at launch with "Device pixel_fold requires foldable feature,
-            # but the system image does not support. Quit." The `google_apis`
-            # flavor (sdk_gphone) of the same API level and ABI carries it, so
-            # the fold boots the google_apis image while the phone keeps the
-            # exact image its flows were written and stabilized against.
+            # Passed to avdmanager as --device pixel_fold. Two inputs are
+            # deliberately NOT the phone's:
+            #
+            # Image flavor: the foldable device profile needs a system image
+            # that carries the emulator's foldable feature, and neither flavor
+            # of the API-30 images ships it — the first two fold runs died at
+            # launch with "Device pixel_fold requires foldable feature, but
+            # the system image does not support. Quit." on `default` AND on
+            # `google_apis`. Pixel Fold AVDs are only creatable on the modern
+            # gphone images, so the fold boots the google_apis image at
+            # API 34, where the feature exists.
+            #
+            # API level: 34 for the reason above. The flow asserts app-level
+            # window-width contracts, which are API-agnostic — every operator
+            # it uses is the same one flows 01-07 run on API 30.
             avd-profile: pixel_fold
             avd-target: google_apis
+            avd-api: 34
             flows: "08-foldable-two-pane"
     steps:
       - name: Checkout
@@ -397,12 +405,12 @@ jobs:
       - name: Run Maestro e2e tests
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
-          api-level: 30
+          api-level: ${{ matrix.avd-api }}
           arch: x86_64
-          # The matrix's AVD recipe: empty profile + `default` image for the
-          # phone (byte-identical to the pre-matrix job), pixel_fold +
-          # google_apis for the fold — see the matrix comment above for why the
-          # flavors must differ.
+          # The matrix's AVD recipe: empty profile + `default` image at API 30
+          # for the phone (byte-identical to the pre-matrix job), pixel_fold +
+          # google_apis at API 34 for the fold — see the matrix comment above
+          # for why the flavors and API levels must differ.
           profile: ${{ matrix.avd-profile }}
           target: ${{ matrix.avd-target }}
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 3072

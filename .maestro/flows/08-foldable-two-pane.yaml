@@ -78,6 +78,22 @@ tags:
     visible: '^(Add parcel|Tambah bidang)$'
     timeout: 15000
 - tapOn: '^(Add parcel|Tambah bidang)$'
+# The API-34 AVD is heavy enough that the system can raise an ANR dialog
+# ("Pixel Launcher isn't responding") mid-flow, after the opening conditional
+# has run — the run this flow was hardened against had one swallow exactly
+# this tap. Dismiss it when present, then re-tap the dial if the entry still
+# has not appeared: a swallowed tap leaves the dial closed, an open dial makes
+# the second tap a no-op it can absorb.
+- runFlow:
+    when:
+      visible: '^Wait$'
+    commands:
+      - tapOn: '^Wait$'
+- runFlow:
+    when:
+      notVisible: '^(Type coordinates|Ketik koordinat)$'
+    commands:
+      - tapOn: '^(Add parcel|Tambah bidang)$'
 - extendedWaitUntil:
     visible: '^(Type coordinates|Ketik koordinat)$'
     timeout: 10000

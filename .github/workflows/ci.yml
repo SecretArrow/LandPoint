@@ -354,6 +354,8 @@ jobs:
             # an empty field.
             between-flows: "true"
             flows-after-rotate: ""
+            # The API-30 image boots comfortably in 3 GiB of guest RAM.
+            emulator-memory: 3072
           - profile: pixel-fold
             # Passed to avdmanager as --device pixel_fold. Two inputs are
             # deliberately NOT the phone's:
@@ -390,6 +392,10 @@ jobs:
             #   the activity with the new screenWidthDp deterministically.
             between-flows: 'adb shell wm density 480; sleep 6'
             flows-after-rotate: "08-foldable-single-pane"
+            # The API-34 image dexopts more at first boot and the first run
+            # raised a launcher ANR mid-flow at 3 GiB; 4 GiB of guest RAM buys
+            # the headroom back without leaving the runner's envelope.
+            emulator-memory: 4096
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -437,7 +443,7 @@ jobs:
           # for why the flavors and API levels must differ.
           profile: ${{ matrix.avd-profile }}
           target: ${{ matrix.avd-target }}
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 3072
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory ${{ matrix.emulator-memory }}
           disable-animations: true
           script: |
             # The runner reports "Emulator booted" the moment sys.boot_completed

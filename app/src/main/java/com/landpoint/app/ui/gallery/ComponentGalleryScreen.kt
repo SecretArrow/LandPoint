@@ -44,6 +44,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -189,7 +191,7 @@ fun ComponentGalleryScreen(onBack: () -> Unit) {
         Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Text(stringResource(R.string.gallery_title)) },
+                    title = { Text(stringResource(R.string.gallery_title), modifier = Modifier.semantics { heading() }) },
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(

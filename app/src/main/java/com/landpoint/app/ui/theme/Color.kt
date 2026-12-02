@@ -73,22 +73,41 @@ val OnErrorContainerDark = Color(0xFFFFDAD6)
 // derived from tertiary (the Sand scale): Sand reads as a warning yellow-green
 // at low luminance, which collides with both success and warning. Dark
 // variants follow the same `Xxx` / `XxxDark` convention as Error above.
-val Success = Color(0xFF2E7D32)
+//
+// The light values are chosen for the status-chip treatment (§4 of
+// docs/DESIGN_SYSTEM.md): the full-saturation color is also the chip label's
+// text color on a container filled with the same color at 12% alpha, so each
+// light value must clear WCAG AA (4.5:1) against its own 12% tint over the
+// surfaces chips sit on (Neutral98 paper, Neutral94 sheets). The previous
+// values (Success #2E7D32, Warning #B26A00, Info #0277BD) measured 4.28, 3.56
+// and 3.98 on paper — below AA for the 12sp labelMedium the chip labels use —
+// so they were darkened in the a11y audit (before/after ratios in
+// docs/ACCESSIBILITY_AUDIT.md). The dark values clear AA with room to spare
+// and were left alone.
+val Success = Color(0xFF1E5E30)
 val SuccessDark = Color(0xFFA5D6A7)
 val OnSuccess = Color(0xFFFFFFFF)
 val OnSuccessDark = Color(0xFF003300)
 val SuccessContainer = Color(0xFFD7F4D9)
 val SuccessContainerDark = Color(0xFF1B4A1F)
 
-val Warning = Color(0xFFB26A00)
+val Warning = Color(0xFF7A4C00)
 val WarningDark = Color(0xFFFFCB80)
 val OnWarning = Color(0xFFFFFFFF)
 val OnWarningDark = Color(0xFF3A2400)
 val WarningContainer = Color(0xFFFFE5B0)
 val WarningContainerDark = Color(0xFF4A3000)
 
-val Info = Color(0xFF0277BD)
+val Info = Color(0xFF01579B)
 val InfoDark = Color(0xFF7EC8E3)
+
+// The middle step of a quality/signal ramp (GPS fix: poor → fair → good →
+// excellent; telemetry signal: none → weak → fair → strong) — greener than
+// warning, lighter than success, so a four-step ramp keeps four distinguishable
+// steps without any component owning a hard-coded color. Measured like the
+// others: 5.79:1 on paper as chip text on its own 12% tint.
+val Fair = Color(0xFF38631A)
+val FairDark = Color(0xFFC5E1A5)
 
 // Single highlight color for the *next* action. An alias of primary, kept
 // separate so a redesign can move it independently of the brand green.

@@ -39,6 +39,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -117,7 +119,8 @@ fun OwnerFormScreen(ownerId: String?, onDone: () -> Unit, onCancel: () -> Unit) 
                         Text(
                             stringResource(
                                 if (state.isEdit) R.string.owner_edit_title else R.string.owner_new_title
-                            )
+                            ),
+                            modifier = Modifier.semantics { heading() }
                         )
                     },
                     navigationIcon = {

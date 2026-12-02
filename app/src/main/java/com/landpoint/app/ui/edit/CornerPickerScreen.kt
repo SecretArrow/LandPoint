@@ -861,8 +861,10 @@ private fun MarkControls(
             modifier = Modifier.align(Alignment.CenterHorizontally)
         )
 
-        // Line 4: source buttons in a single horizontal row. Compact icons,
-        // each 36 dp visual with a 48 dp touch target via the IconButton default.
+        // Line 4: source buttons in a single horizontal row. Compact icons;
+        // the buttons keep Material's 48dp touch target — no size override,
+        // because a size on an IconButton clamps the whole button including
+        // the hit area (the a11y audit, area 2).
         Row(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.fillMaxWidth(),
@@ -872,8 +874,7 @@ private fun MarkControls(
                 val label = stringResource(action.label)
                 IconButton(
                     onClick = action.onClick,
-                    enabled = action.enabled,
-                    modifier = Modifier.size(40.dp)
+                    enabled = action.enabled
                 ) {
                     if (action.busy) {
                         CircularProgressIndicator(
@@ -943,6 +944,8 @@ private fun PlacementLine(placement: Placement?, compact: Boolean = false) {
  *
  * Compact horizontal layout (was 3×3 grid) to leave the map as much of
  * the screen as possible: the row is one cell tall rather than three.
+ * The cells are 48dp — Material's touch-target minimum — which still fits
+ * five across a 411dp window with room to spare (the a11y audit, area 2).
  */
 @Composable
 private fun NudgePad(step: Double, onNudge: (Double) -> Unit, onStep: (Double) -> Unit, modifier: Modifier = Modifier) {
@@ -972,7 +975,7 @@ private fun NudgePad(step: Double, onNudge: (Double) -> Unit, onStep: (Double) -
     }
 }
 
-/** One cell of the nudge pad — compact 40 dp visual, still a touch target. */
+/** One cell of the nudge pad — 48dp, Material's touch-target minimum. */
 @Composable
 private fun NudgeButton(icon: ImageVector, @StringRes label: Int, onClick: () -> Unit) {
     IconButton(onClick = onClick, modifier = Modifier.size(NUDGE_CELL)) {
@@ -980,8 +983,8 @@ private fun NudgeButton(icon: ImageVector, @StringRes label: Int, onClick: () ->
     }
 }
 
-/** One cell of the nudge pad: compact but still touchable. */
-private val NUDGE_CELL = 40.dp
+/** One cell of the nudge pad: Material's minimum touch target, no smaller. */
+private val NUDGE_CELL = 48.dp
 
 /**
  * The card both control bars sit on.

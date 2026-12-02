@@ -42,6 +42,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.landpoint.app.R
@@ -49,14 +51,14 @@ import com.landpoint.app.data.BasemapMode
 import com.landpoint.app.ui.theme.Motion
 
 /**
- * A map control: smaller than a button in a form, larger than a fingertip.
- *
- * Material asks for 48dp, which is right for a screen made of buttons. These sit
- * *on top of* the thing they control, and every dp of them is a dp of ground the
- * user cannot see — so they come down to the size the map apps everyone already
- * uses have settled on, which is still a comfortable target.
+ * Material's minimum touch target (48dp): the circle the control is drawn as
+ * and the area that answers a tap are the same box, so the target never
+ * shrinks below the guideline. Was 44dp with a comment defending the compact
+ * circle; the a11y audit (area 2) brought it to the 48dp the rest of the app
+ * uses — the floating column stays evenly spaced because every control grows
+ * by the same four points.
  */
-private val MAP_CONTROL_SIZE = 44.dp
+private val MAP_CONTROL_SIZE = 48.dp
 
 /**
  * Solid enough to read an icon against a bright satellite image, sheer enough
@@ -68,9 +70,10 @@ private const val CHROME_ALPHA = 0.92f
 /**
  * One round, floating control over a map.
  *
- * A [Surface] rather than an `IconButton` because the button's own minimum touch
- * target would quietly grow the layout past [MAP_CONTROL_SIZE] and leave a column
- * of them unevenly spaced.
+ * A [Surface] rather than an `IconButton` so the circle stays exactly
+ * [MAP_CONTROL_SIZE] — an IconButton's own state-layer box would draw its
+ * ripple area past the visible circle. The size is the touch target itself,
+ * so neither the visual nor the hit area can drift below 48dp.
  */
 @Composable
 fun MapControl(icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -181,7 +184,9 @@ private fun MapTitle(title: String, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.titleSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+            modifier = Modifier
+                .padding(horizontal = 10.dp, vertical = 6.dp)
+                .semantics { heading() }
         )
     }
 }

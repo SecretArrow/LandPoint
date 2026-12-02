@@ -25,6 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,7 +57,11 @@ fun LandCard(
     modifier: Modifier = Modifier,
     selecting: Boolean = false,
     selected: Boolean = false,
-    onToggleSelect: (() -> Unit)? = null
+    onToggleSelect: (() -> Unit)? = null,
+    /** Label for a custom accessibility action that replaces swipe-to-delete. */
+    deleteActionLabel: String? = null,
+    /** The action itself; runs the same delete path the swipe gesture does. */
+    onDeleteAction: (() -> Unit)? = null
 ) {
     val haptics = LocalHapticFeedback.current
 
@@ -70,6 +77,24 @@ fun LandCard(
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         it()
                     }
+                }
+            )
+            // Swipe-to-delete is a gesture TalkBack cannot perform, so the list
+            // hands the same delete back as a custom action on the row. The
+            // label arrives from the caller so the card stays string-free; it
+            // is applied on the card node, where TalkBack already lands.
+            .then(
+                if (deleteActionLabel != null && onDeleteAction != null) {
+                    Modifier.semantics {
+                        customActions = listOf(
+                            CustomAccessibilityAction(deleteActionLabel) {
+                                onDeleteAction()
+                                true
+                            }
+                        )
+                    }
+                } else {
+                    Modifier
                 }
             ),
         colors = if (selected) {

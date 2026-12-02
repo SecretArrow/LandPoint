@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
@@ -70,8 +71,12 @@ fun MapScaleBar(controller: LandMapController, modifier: Modifier = Modifier, im
     Surface(
         modifier = modifier
             // One label reads better to a screen reader than a bar it cannot see,
-            // and the tick marks below carry no meaning of their own.
-            .clearAndSetSemantics { },
+            // and the tick marks below carry no meaning of their own. The label
+            // was dropped from the tree entirely until the a11y audit (area 6)
+            // noticed: clearing semantics with nothing in their place silenced
+            // the widget the comment promised a screen reader would hear. The
+            // spoken content is the scale itself — "100 m" — and nothing else.
+            .clearAndSetSemantics { contentDescription = step.label },
         color = MaterialTheme.colorScheme.surface.copy(alpha = SCALE_BAR_ALPHA),
         contentColor = MaterialTheme.colorScheme.onSurface,
         shape = RoundedCornerShape(6.dp),

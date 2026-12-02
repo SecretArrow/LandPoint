@@ -42,14 +42,15 @@ All color lives in `app/src/main/java/com/landpoint/app/ui/theme/Color.kt` and i
 | `secondary` | `Brown40` `#7A5A3A` | `Brown80` `#E8C39E` | **defined** | Tonal buttons, secondary chips |
 | `tertiary` | `Sand40` `#5F6134` | `Sand80` `#C7CA92` | **defined** | Tertiary accents |
 | `accent` | `Green40` (alias) | `Green80` (alias) | **to add** | Single highlight color for the *next* action — alias of primary, kept separate so a redesign can move it independently |
-| `success` | `#2E7D32` | `#A5D6A7` | **to add** | Save-confirmed, sync OK, GPS fix good |
-| `onSuccess` | `#FFFFFF` | `#003300` | **to add** | Text on success surfaces |
-| `successContainer` | `#D7F4D9` | `#1B4A1F` | **to add** | Inline success banners |
-| `warning` | `#B26A00` | `#FFCB80` | **to add** | GPS accuracy poor, pending action expiring |
-| `onWarning` | `#FFFFFF` | `#3A2400` | **to add** | |
-| `warningContainer` | `#FFE5B0` | `#4A3000` | **to add** | |
+| `success` | `#1E5E30` | `#A5D6A7` | **defined** | Save-confirmed, sync OK, GPS fix good. Darkened from `#2E7D32` in the a11y audit: as a status-chip label on its own 12% container it measured 4.28:1 on paper — below WCAG AA for 12sp text; the darkened value measures 6.30:1 |
+| `onSuccess` | `#FFFFFF` | `#003300` | **defined** | Text on success surfaces |
+| `successContainer` | `#D7F4D9` | `#1B4A1F` | **defined** | Inline success banners |
+| `fair` | `#38631A` | `#C5E1A5` | **defined** (audit) | Middle step of a quality/signal ramp (poor → fair → good → excellent; none → weak → fair → strong). Added in the a11y audit so the GPS ramp could move off hard-coded literals; 5.79:1 on paper as chip text |
+| `warning` | `#7A4C00` | `#FFCB80` | **defined** | GPS accuracy poor, pending action expiring. Darkened from `#B26A00` in the a11y audit (3.56:1 → 5.97:1 on paper as chip text) |
+| `onWarning` | `#FFFFFF` | `#3A2400` | **defined** | |
+| `warningContainer` | `#FFE5B0` | `#4A3000` | **defined** | |
 | `danger` | `ErrorRed` `#BA1A1A` | `ErrorRedDark` `#FFB4AB` | **defined** (as `error`) | Delete, destructive actions, validation error |
-| `info` | `#0277BD` | `#7EC8E3` | **to add** | Neutral informational banners, "did you know" |
+| `info` | `#01579B` | `#7EC8E3` | **defined** | Neutral informational banners, "did you know". Darkened from `#0277BD` in the a11y audit (3.98:1 → 5.96:1 on paper as chip text) |
 | `map.overlay.fill` | `Green40` @ 30% alpha | `Green80` @ 35% alpha | **to add** | Polygon fill on the map |
 | `map.overlay.line` | `Green40` | `Green80` | **to add** | Polygon outline, walking-track line |
 | `map.overlay.vertex` | `#FFFFFF` ring + `Green40` core | `#1B211D` ring + `Green80` core | **to add** | Numbered corner markers |

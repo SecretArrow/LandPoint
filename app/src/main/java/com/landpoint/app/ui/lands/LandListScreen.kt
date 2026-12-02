@@ -140,6 +140,9 @@ fun LandListScreen(
     }
 
     val undoLabel = stringResource(R.string.land_undo_delete)
+    // The custom accessibility action that stands in for the swipe gesture
+    // (see the LandCard call below) reuses the standard delete label.
+    val deleteLabel = stringResource(R.string.action_delete)
 
     // Declared BEFORE the message-driven snackbar below on purpose. When Undo is
     // tapped, `undoDelete()` clears `deletedLand` AND sets `state.message` to
@@ -227,7 +230,7 @@ fun LandListScreen(
                 )
             } else {
                 TopAppBar(
-                    title = { Text(stringResource(R.string.app_name)) },
+                    title = { Text(stringResource(R.string.app_name), modifier = Modifier.semantics { heading() }) },
                     // Only two actions left here — Map and Settings moved to the
                     // bottom bar, which is what made room to breathe.
                     actions = {
@@ -407,7 +410,14 @@ fun LandListScreen(
                                         selected = row.land.id in state.selectedIds,
                                         onToggleSelect = { viewModel.toggleSelection(row.land.id) },
                                         onClick = { onOpenLand(row.land.id) },
-                                        onNavigate = { ShareUtils.navigateTo(context, row.land) }
+                                        onNavigate = { ShareUtils.navigateTo(context, row.land) },
+                                        // The swipe gesture that deletes is not a
+                                        // gesture TalkBack can perform, so the
+                                        // action is exposed again as a custom
+                                        // accessibility action — the same path,
+                                        // same undo window (a11y audit, area 6).
+                                        deleteActionLabel = deleteLabel.takeIf { !state.isSelecting },
+                                        onDeleteAction = { viewModel.delete(row.land) }
                                     )
                                 }
                             }

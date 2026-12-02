@@ -37,6 +37,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -64,7 +66,7 @@ fun OwnerDetailScreen(onBack: () -> Unit, onEdit: (String) -> Unit, onOpenLand: 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(state.owner?.fullName ?: "") },
+                title = { Text(state.owner?.fullName ?: "", modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(

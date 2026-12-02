@@ -1,0 +1,63 @@
+# E2E 8a — the fold's native portrait: single-pane at ~673dp.
+#
+# Phase one of two. Phase two (08-foldable-two-pane.yaml) runs after the CI
+# job rotates the emulator with adb — Maestro's OSS CLI has no orientation
+# command at the version this job installs (an attempt to use setOrientation
+# failed to parse), so the rotation lives in the job's shell, between the two
+# flows. This file asserts the portrait contract only.
+#
+# The arithmetic both phases are built on. The `pixel_fold` AVD device profile
+# carries the Pixel Fold's unfolded inner screen, 1768 x 2208 px at 420dpi:
+#
+#   density 420dpi -> 420 / 160 = 2.625 px per dp
+#
+#   unfolded portrait : 1768 px wide -> 1768 / 2.625 = 673.5dp
+#                       (the configuration truncates: screenWidthDp = 673)
+#                       673 <  840 -> single pane
+#                       673 >= 600 -> destinations in a NavigationRail, not a
+#                                     bottom bar (WindowLayout.RAIL_FROM_DP)
+#   unfolded landscape: 2208 px wide -> 2208 / 2.625 = 841.1dp
+#                       (screenWidthDp = 841)
+#                       841 >= 840 -> two panes. One dp above the gate — thin,
+#                       but the alternative reading of the profile (the
+#                       physical-spec 2208 x 1768 px at 380dpi: 744dp portrait,
+#                       929dp landscape) reaches the same verdicts with room
+#                       to spare, so every assertion across the two phases
+#                       holds under either reading of the device definition.
+#
+# Precondition: the CI job boots the AVD from the API-34 google_apis image —
+# no API-30 image carries the emulator's foldable feature, so the pixel_fold
+# device profile refuses to launch on one (see the workflow's matrix comment).
+appId: com.landpoint.app.debug
+name: 08a-foldable-single-pane
+tags:
+- foldable
+---
+- launchApp
+
+# First run shows the introduction; skip it when it is there. Conditional for
+# the same reason as flow 01: whichever flow launches the app first is the one
+# that sees the introduction and dismisses it.
+# A slow CI emulator sometimes raises a system "isn't responding" dialog over
+# whatever is on screen; dismiss it when present so the flow can proceed.
+- runFlow:
+    when:
+      visible: '^Wait$'
+    commands:
+      - tapOn: '^Wait$'
+
+- runFlow:
+    when:
+      visible: '^(Skip|Lewati)$'
+    commands:
+      - tapOn: '^(Skip|Lewati)$'
+
+# The single-pane contract at the fold's native unfolded width (~673dp): the
+# list's own empty state is on screen, and the nothing-chosen placeholder —
+# the two-pane layout's second half — is NOT. The placeholder exists only
+# inside LandListDetailPane, so its absence at native width is what separates
+# the fold's portrait window from a tablet's.
+- extendedWaitUntil:
+    visible: '^(No land saved yet|Belum ada tanah tersimpan)$'
+    timeout: 15000
+- assertNotVisible: '^(No land chosen|Belum ada tanah dipilih)$'

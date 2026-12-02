@@ -341,7 +341,9 @@ jobs:
             # Empty, not unset: the action turns an empty value into an
             # avdmanager call without --device, which is the recipe the
             # pre-matrix job ran. Flows and the `default` system image are
-            # unchanged from the pre-matrix job.
+            # unchanged from the pre-matrix job. between-flows and
+            # flows-after-rotate render as empty for the phone — the run is
+            # exactly the pre-matrix one.
             avd-profile: ""
             avd-target: default
             avd-api: 30
@@ -365,7 +367,18 @@ jobs:
             avd-profile: pixel_fold
             avd-target: google_apis
             avd-api: 34
-            flows: "08-foldable-two-pane"
+            flows: "08-foldable-single-pane"
+            # Run between the first loop and its exit, on the same shell line
+            # (the runner runs each line as its own shell, so nothing written
+            # on one line survives to the next). Maestro's OSS CLI has no
+            # orientation command at the version this job installs — an attempt
+            # to parse setOrientation failed — so the landscape phase of the
+            # fold check is reached by rotating the emulator with adb between
+            # the two flows: lock auto-rotation so the rotation sticks, rotate,
+            # give the activity a moment to land at its new width, then run
+            # the two-pane flow. Empty for the phone, which needs no rotation.
+            between-flows: 'adb shell settings put system accelerometer_rotation 0; adb emu rotate; sleep 6'
+            flows-after-rotate: "08-foldable-two-pane"
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -470,9 +483,16 @@ jobs:
             # result still lands in the summary. One line — the runner runs each
             # script line as its own shell, so a loop may not span lines. The
             # list itself comes from the matrix: the phone entry keeps the
-            # pre-matrix list, the fold entry runs flow 08 alone (see the
-            # matrix comment above for why).
-            set +e; FAILED=0; for flow in ${{ matrix.flows }}; do echo "=== Flow $flow ==="; "$HOME/.maestro/bin/maestro" test ".maestro/flows/$flow.yaml" || FAILED=1; done; exit $FAILED
+            # pre-matrix list, the fold entry runs the fold's two-phase check
+            # (see the matrix comment above for why). Between the loops the
+            # matrix's between-flows command runs — empty for the phone, the
+            # adb rotation for the fold — and the second loop runs the
+            # flows-after-rotate list. An unset matrix value renders as an
+            # empty string, which a bare `for x in ;` would parse-error on
+            # even inside an untaken branch — bash reads the whole line
+            # before running it — so the second list goes through `set --`
+            # and a positional-count guard instead of a bare for.
+            set +e; FAILED=0; for flow in ${{ matrix.flows }}; do echo "=== Flow $flow ==="; "$HOME/.maestro/bin/maestro" test ".maestro/flows/$flow.yaml" || FAILED=1; done; ${{ matrix.between-flows }}; FLOWS2="${{ matrix.flows-after-rotate }}"; set -- $FLOWS2; if [ $# -gt 0 ]; then for flow in "$@"; do echo "=== Flow $flow ==="; "$HOME/.maestro/bin/maestro" test ".maestro/flows/$flow.yaml" || FAILED=1; done; fi; exit $FAILED
 
       # The matrix dimension rides in the artifact names: upload-artifact
       # refuses duplicate names, and both profiles fail in the same step.

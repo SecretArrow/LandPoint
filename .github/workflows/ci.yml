@@ -340,13 +340,23 @@ jobs:
           - profile: phone
             # Empty, not unset: the action turns an empty value into an
             # avdmanager call without --device, which is the recipe the
-            # pre-matrix job ran. Flows unchanged from the pre-matrix job.
+            # pre-matrix job ran. Flows and the `default` system image are
+            # unchanged from the pre-matrix job.
             avd-profile: ""
+            avd-target: default
             flows: "01-record-land-manual-coordinates 02-search-filter 03-export-csv 04-backup-restore 05-owner-add 06-recently-deleted"
           - profile: pixel-fold
-            # Passed to avdmanager as --device pixel_fold; the system image
-            # below is the same one the phone entry installs.
+            # Passed to avdmanager as --device pixel_fold. The system image is
+            # deliberately NOT the phone's: the foldable device profile needs a
+            # system image that carries the emulator's foldable feature, and
+            # the API-30 `default` images do not ship it — the first fold run
+            # died at launch with "Device pixel_fold requires foldable feature,
+            # but the system image does not support. Quit." The `google_apis`
+            # flavor (sdk_gphone) of the same API level and ABI carries it, so
+            # the fold boots the google_apis image while the phone keeps the
+            # exact image its flows were written and stabilized against.
             avd-profile: pixel_fold
+            avd-target: google_apis
             flows: "08-foldable-two-pane"
     steps:
       - name: Checkout
@@ -389,11 +399,12 @@ jobs:
         with:
           api-level: 30
           arch: x86_64
-          # The matrix's AVD recipe: empty for `phone` (the action then creates
-          # the AVD without --device, the pre-matrix behaviour) and pixel_fold
-          # for the fold (avdmanager --device pixel_fold; the system image and
-          # every other input are the ones the phone entry uses).
+          # The matrix's AVD recipe: empty profile + `default` image for the
+          # phone (byte-identical to the pre-matrix job), pixel_fold +
+          # google_apis for the fold — see the matrix comment above for why the
+          # flavors must differ.
           profile: ${{ matrix.avd-profile }}
+          target: ${{ matrix.avd-target }}
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 3072
           disable-animations: true
           script: |

@@ -1608,6 +1608,21 @@ class LandEditViewModel(
     }
 
     /**
+     * Attaches a photo the in-app capture screen (Phase 9, ADR-004) has already
+     * stamped — with the live fix its overlay showed — and persisted through
+     * [PhotoStore.persistCapture].
+     *
+     * The intent path re-enters through [onPhotoCaptured], which stamps here
+     * from the form's coordinates; the CameraX path stamps on the capture
+     * screen, where the fix is current. What both share is [attachPhoto], so
+     * corner binding and the hold-in-state-until-save behaviour stay identical
+     * whichever camera took the picture.
+     */
+    fun onInAppCaptureResult(path: String) {
+        viewModelScope.launch { attachPhoto(path) }
+    }
+
+    /**
      * Burns the current fix into a fresh capture.
      *
      * Skipped silently when there is no position yet — an unstamped photo is

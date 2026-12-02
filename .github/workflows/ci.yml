@@ -46,6 +46,8 @@ jobs:
           filters: |
             src:
               - 'app/**'
+              - 'benchmark/**'
+              - 'scripts/**'
               - 'gradle/**'
               - 'build.gradle.kts'
               - 'settings.gradle.kts'
@@ -83,6 +85,45 @@ jobs:
 
       - name: Run ktlint
         run: ./gradlew ktlintCheck
+
+  # APK size budget (ADR-010, Phase 8). Runs beside the quality jobs rather
+  # than after them: it needs nothing from them, and a size regression should
+  # be visible as early in the PR as a lint failure would be. The gate's
+  # subject is the universal debug APK — the ABI splits make every other
+  # variant a subset of it — and config/apk-size-budget.txt records the
+  # measured size at the commit named in the file plus 2 MiB of headroom.
+  apk-size:
+    name: apk size budget
+    needs: changes
+    if: needs.changes.outputs.src == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools platforms;android-35 build-tools;35.0.0
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Build the universal debug APK
+        run: ./gradlew :app:assembleDebug
+
+      # The script prints measured vs budget and exits non-zero when the APK
+      # has grown past the recorded headroom; its --self-test mode is how a
+      # human checks the checker without building anything.
+      - name: Check the APK against the recorded budget
+        run: python3 scripts/apk_size_check.py app/build/outputs/apk/debug/app-universal-debug.apk
 
   quality-detekt:
     name: quality (detekt)
@@ -182,7 +223,54 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
+      # Robolectric fetches the android-all SDK jars at test-run time, outside
+      # Gradle's dependency graph, so setup-gradle's cache never holds them.
+      # Maven Central intermittently answers the runner IP pool with HTTP 429,
+      # and a mirror transfer of the ~500 MB jar set has been observed crawling
+      # quietly for forty minutes inside Robolectric's silent fetcher — the
+      # first develop run to need the jars timed out on exactly that. So the
+      # jars move out of Robolectric's hands entirely: this step downloads the
+      # three the suite pins (SDK 28, 34, 35 — SplashThemeTest/StartupTest and
+      # the screenshot @Configs) into the Maven-local layout Robolectric reads,
+      # with curl's retry/backoff and visible progress, Maven Central first and
+      # the mirror as fallback; an actions/cache then keeps them between runs
+      # so the download is a once-per-infra event, and ROBOLECTRIC_MIRROR (see
+      # the Test-task block in app/build.gradle.kts) still stands behind
+      # everything for any jar this list missed.
+      # The -v2 suffix exists because the first generation of this cache was
+      # saved by runs that were cancelled mid-job; the verify step after it hung
+      # twice with the jars "already present" while the same commit's full
+      # unit-test suite passed, so the safest first move was to invalidate and
+      # repopulate from the pre-fetch below.
+      - name: Cache Robolectric android-all jars
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-${{ runner.os }}-4.14.1-v2
+          restore-keys: robolectric-android-all-${{ runner.os }}-v2
+
+      - name: Pre-fetch the Robolectric android-all jars
+        run: |
+          base="org/robolectric/android-all-instrumented"
+          for v in 9-robolectric-4913185-2-i7 14-robolectric-10818077-i7 15-robolectric-12650502-i7; do
+            f="$HOME/.m2/repository/$base/$v/android-all-instrumented-$v.jar"
+            if [ -s "$f" ]; then
+              echo "$v already present"
+              continue
+            fi
+            mkdir -p "$(dirname "$f")"
+            curl -fsSL --retry 8 --retry-all-errors --retry-delay 5 -C - \
+              "https://repo1.maven.org/maven2/$base/$v/android-all-instrumented-$v.jar" \
+              -o "$f" || \
+            curl -fsSL --retry 8 --retry-all-errors --retry-delay 5 -C - \
+              "https://maven.aliyun.com/repository/public/$base/$v/android-all-instrumented-$v.jar" \
+              -o "$f"
+            ls -la "$f"
+          done
+
       - name: Run unit tests and coverage
+        env:
+          ROBOLECTRIC_MIRROR: https://maven.aliyun.com/repository/public
         run: ./gradlew :app:testDebugUnitTest :app:koverHtmlReportDebug :app:koverXmlReportDebug
 
       - name: Upload test reports

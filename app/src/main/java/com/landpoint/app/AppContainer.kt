@@ -20,6 +20,8 @@ import com.landpoint.app.map.offline.ArchiveStore
 import com.landpoint.app.map.offline.OfflineDownloadCoordinator
 import com.landpoint.app.map.offline.OfflineRegionStore
 import com.landpoint.app.map.offline.OfflineStyleWriter
+import com.landpoint.app.ui.capture.CameraXController
+import com.landpoint.app.ui.capture.CaptureCamera
 import com.landpoint.app.util.AppStrings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +40,14 @@ class AppContainer(context: Context) {
     val photoStore: PhotoStore by lazy { PhotoStore(appContext) }
 
     val photoStamper: PhotoStamper by lazy { PhotoStamper(appContext, strings) }
+
+    /**
+     * The in-app viewfinder's CameraX controller (Phase 9, ADR-004). Shared
+     * rather than per-ViewModel for the same reason [locationTracker] is: only
+     * one capture screen can be open at a time, and the controller holds no
+     * state between binds beyond what the last one left in it.
+     */
+    val captureCamera: CaptureCamera by lazy { CameraXController(appContext) }
 
     /**
      * A scope that lives as long as the process, for work no screen owns.

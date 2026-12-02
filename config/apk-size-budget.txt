@@ -1,0 +1,4 @@
+# Universal debug APK size budget (ADR-010): measured + 2 MiB headroom, rounded up to the next 100 KB. Measured on develop at baseline_sha via ./gradlew :app:assembleDebug; app/build/outputs/apk/debug/app-universal-debug.apk is the gate's subject because the ABI splits make every other APK a subset of it.
+budget_bytes=56320000
+baseline_sha=21483d9464ad7138edf072fff33a6a07d644b7cf
+measured_bytes=54178470

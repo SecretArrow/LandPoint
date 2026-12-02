@@ -379,6 +379,14 @@
     <string name="msg_no_camera_app">No camera app is available on this device</string>
     <string name="msg_camera_permission_needed">Camera permission is needed to take a photo</string>
     <string name="permission_camera_blocked_body">Android will not ask again. The camera permission has to be switched on for LandPoint in the system settings.</string>
+    <!-- In-app capture (Phase 9): the viewfinder opened from the photo section.
+         The rationale mirrors the location permission's copy (permission_body):
+         what the permission buys the user, then the same privacy line. -->
+    <string name="capture_open">Open camera</string>
+    <string name="capture_title">Take photo</string>
+    <string name="capture_unavailable">The camera on this device cannot be opened inside the app. Take photos with the Camera button on the form instead.</string>
+    <string name="capture_permission_title">Camera permission needed</string>
+    <string name="capture_permission_body">LandPoint needs the camera to frame the photo and stamp the coordinates onto it. Nothing leaves your device.</string>
     <string name="msg_no_browser_app">No browser is available to open that link</string>
 
     <!-- Detail -->
@@ -489,6 +497,10 @@
     <string name="settings_offline_add">Add map file (.pmtiles)</string>
     <string name="settings_offline_get">How to make your own map file</string>
     <string name="settings_offline_get_hint">One .pmtiles file holds a whole region. The Protomaps documentation explains how to cut one for your area and put it on the phone.</string>
+    <string name="settings_auto_prefetch_tiles">Auto-prefetch offline tiles on Wi-Fi</string>
+    <string name="settings_auto_prefetch_tiles_hint">When on Wi-Fi with at least %1$d%% battery, fetch map tiles around your saved parcels every 12 hours so they are ready offline. Nothing is downloaded on mobile data or a low battery.</string>
+    <string name="settings_prefetch_refresh_now">Refresh offline tiles now</string>
+    <string name="settings_prefetch_refresh_done">Tile refresh queued. It will run when the Wi-Fi and battery gate is met.</string>
     <string name="settings_offline_kind_vector">Vector map, drawn on this device</string>
     <string name="settings_offline_kind_raster">Tile archive</string>
     <string name="settings_offline_kind_unreadable">Damaged — cannot be drawn</string>

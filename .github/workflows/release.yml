@@ -98,7 +98,7 @@ jobs:
       # (SDK 28, 34, 35) into the Maven-local layout Robolectric reads, Maven
       # Central first and the mirror as fallback, with curl retry/backoff.
       - name: Cache Robolectric android-all jars
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-android-all-${{ runner.os }}-4.14.1-v2
@@ -273,7 +273,7 @@ jobs:
       # tag_name is explicit so a main-push run (whose github.ref is refs/heads/main,
       # not a tag) still publishes against the tag created in the resolve step.
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ env.RELEASE_TAG }}
           draft: false

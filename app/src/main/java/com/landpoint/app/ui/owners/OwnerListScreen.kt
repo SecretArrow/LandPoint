@@ -45,8 +45,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.landpoint.app.R
 
 /**
@@ -62,7 +62,7 @@ import com.landpoint.app.R
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OwnerListScreen(onOpenOwner: (String) -> Unit, onNewOwner: () -> Unit, onBack: (() -> Unit)? = null) {
-    val viewModel: OwnerListViewModel = viewModel()
+    val viewModel: OwnerListViewModel = hiltViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var searchOpen by remember { mutableStateOf(false) }
     var sortMenuOpen by remember { mutableStateOf(false) }

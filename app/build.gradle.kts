@@ -252,15 +252,17 @@ dependencies {
     ksp(libs.androidx.room.compiler)
 
     // Dependency injection (Phase 10, ADR-012). One runtime artifact plus the
-    // KSP processor that generates the component; the androidx pair exists only
-    // for @HiltWorker, so the two WorkManager jobs resolve their dependencies
-    // from the same graph every ViewModel does. No hilt-navigation-compose: the
-    // Hilt-generated Activity serves @HiltViewModel through the plain
-    // androidx viewModel() call the screens already make.
+    // KSP processor that generates the component; the androidx pair covers the
+    // two WorkManager jobs (@HiltWorker) and the screens' hiltViewModel()
+    // calls — inside a NavHost the plain androidx viewModel() never reaches
+    // the Hilt factory (the NavBackStackEntry's SavedStateViewModelFactory
+    // reflects on two constructor shapes the graph-built classes do not have),
+    // which the emulator e2e caught as a first-screen crash.
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)
     implementation(libs.androidx.hilt.work)
     ksp(libs.androidx.hilt.compiler)
+    implementation(libs.androidx.hilt.navigation.compose)
     // Encrypts the database at rest. Consumer ProGuard rules come with the AAR, so
     // R8 keeps the native entry points without anything added here.
     implementation(libs.sqlcipher.android)

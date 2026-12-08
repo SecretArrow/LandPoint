@@ -1,11 +1,13 @@
 package com.landpoint.app.ui.screenshot
 
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.data.model.toCorner
+import com.landpoint.app.map.MapStyleFactory
+import com.landpoint.app.map.offline.ArchiveStore
+import com.landpoint.app.ui.components.CoachMarkViewModel
+import com.landpoint.app.ui.components.MapPrefsViewModel
 import com.landpoint.app.ui.preview.LandPreviewScreen
 import com.landpoint.app.ui.preview.PreviewDraftStore
 import com.landpoint.app.ui.theme.LandPointTheme
@@ -56,17 +58,28 @@ class PreviewScreenshotTest {
             corners = shapeCorners().map { it.toCorner() },
             photoCounts = emptyMap()
         )
+        // The preview's map preferences resolve through the graph-built
+        // MapPrefsViewModel in the app; here the same class is built over the
+        // same DataStore-backed repository, because Roborazzi's capture
+        // Activity has no Hilt factory for the screen's hiltViewModel() default.
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val settings = SettingsRepository(context)
+        val mapPrefs = MapPrefsViewModel(
+            settings,
+            ArchiveStore(context),
+            MapStyleFactory(context.assets)
+        )
+        val coachMarkViewModel = CoachMarkViewModel(settings)
         captureRoboImage("$SCREENSHOT_DIR$fileName") {
-            val owner = screenshotViewModelOwner()
-            CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
-                LandPointTheme {
-                    LandPreviewScreen(
-                        onBackToEdit = {},
-                        onSave = {},
-                        onDiscard = {},
-                        areaUnit = SettingsRepository.AreaUnit.SQM
-                    )
-                }
+            LandPointTheme {
+                LandPreviewScreen(
+                    onBackToEdit = {},
+                    onSave = {},
+                    onDiscard = {},
+                    areaUnit = SettingsRepository.AreaUnit.SQM,
+                    mapPrefs = mapPrefs,
+                    coachMarkViewModel = coachMarkViewModel
+                )
             }
         }
         PreviewDraftStore.clear()

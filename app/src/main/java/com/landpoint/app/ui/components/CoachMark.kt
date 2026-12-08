@@ -17,10 +17,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.ui.theme.Elevation
 import com.landpoint.app.ui.theme.Spacing
@@ -69,8 +69,7 @@ class CoachMarkHandle(val visible: Boolean, val dismiss: () -> Unit)
 
 /** Reads [mark]'s record and hands the screen a [CoachMarkHandle] for it. */
 @Composable
-fun rememberCoachMark(mark: SettingsRepository.CoachMark): CoachMarkHandle {
-    val viewModel: CoachMarkViewModel = viewModel()
+fun rememberCoachMark(mark: SettingsRepository.CoachMark, viewModel: CoachMarkViewModel = hiltViewModel()): CoachMarkHandle {
     val seen by viewModel.seen(mark).collectAsStateWithLifecycle(initialValue = true)
     return CoachMarkHandle(visible = !seen, dismiss = { viewModel.dismiss(mark) })
 }

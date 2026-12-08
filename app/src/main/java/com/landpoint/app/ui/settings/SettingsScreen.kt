@@ -61,8 +61,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.landpoint.app.BuildConfig
 import com.landpoint.app.R
 import com.landpoint.app.crash.CrashReporting
@@ -93,7 +93,7 @@ fun SettingsScreen(
     // Debug builds only (see DebugRoutes): null in a release build, so no row
     // is drawn even if a release caller wired something up by mistake.
     onOpenGallery: (() -> Unit)? = null,
-    viewModel: SettingsViewModel = viewModel()
+    viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val storage by viewModel.storage.collectAsStateWithLifecycle()

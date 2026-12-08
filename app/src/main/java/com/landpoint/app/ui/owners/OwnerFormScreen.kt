@@ -42,8 +42,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.landpoint.app.R
 import com.landpoint.app.ui.components.rememberCameraPermission
@@ -57,7 +57,7 @@ import java.io.File
 @Composable
 fun OwnerFormScreen(ownerId: String?, onDone: () -> Unit, onCancel: () -> Unit) {
     key(ownerId) {
-        val viewModel: OwnerFormViewModel = viewModel()
+        val viewModel: OwnerFormViewModel = hiltViewModel()
         val state by viewModel.uiState.collectAsStateWithLifecycle()
         var unsavedChanges by remember { mutableStateOf(false) }
         var confirmExit by remember { mutableStateOf(false) }

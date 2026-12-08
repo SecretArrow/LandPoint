@@ -43,7 +43,7 @@ private const val STARTUP_HOLD_MS = 700L
  *
  * [AndroidEntryPoint] (Phase 10, ADR-012) makes the Hilt-generated superclass
  * inject the fields below before [onCreate] runs, and is also what serves every
- * [com.landpoint.app.ui] ViewModel from the graph through the plain `viewModel()`
+ * [com.landpoint.app.ui] ViewModel from the graph through `hiltViewModel()`
  * call each screen already makes — no per-screen factory survives the migration.
  */
 @AndroidEntryPoint

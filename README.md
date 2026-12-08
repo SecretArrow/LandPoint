@@ -299,7 +299,8 @@ Deliberate choices worth knowing:
   not, and is not: it subscribes from the screen and stops with it.
 - **Hilt for DI (since v1.5.0, ADR-012)** — the graph outgrew the hand-rolled container
   it started as, and now compiles through KSP the way Room does: `@HiltAndroidApp` at the
-  root, ViewModels taking the dependencies they use, workers served by a `HiltWorkerFactory`.
+  root, ViewModels taking the dependencies they use and reached through
+  `hiltViewModel()`, workers served by a `HiltWorkerFactory`.
 - **Storage Access Framework for every file** — the reason the app never asks for
   a storage permission.
 - **Geometry stored as GeoJSON in one column** — `geometryType`, `geometryJson`

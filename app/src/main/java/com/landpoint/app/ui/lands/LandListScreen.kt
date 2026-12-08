@@ -73,8 +73,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.landpoint.app.R
 import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.ui.components.LandCard
@@ -98,7 +98,7 @@ fun LandListScreen(
      * right words then, not the dashboard.
      */
     headerContent: (@Composable () -> Unit)? = null,
-    viewModel: LandListViewModel = viewModel()
+    viewModel: LandListViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val deletedLand by viewModel.deletedLand.collectAsStateWithLifecycle()

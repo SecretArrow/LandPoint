@@ -7,10 +7,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.landpoint.app.data.BasemapMode
 import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.map.MapProvider
@@ -162,7 +162,7 @@ class MapPrefs internal constructor(
  * handle. Finding the archive is part of resolving the preference, so it happens here.
  */
 @Composable
-fun rememberMapPrefs(viewModel: MapPrefsViewModel = viewModel()): MapPrefs {
+fun rememberMapPrefs(viewModel: MapPrefsViewModel = hiltViewModel()): MapPrefs {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val dark = isSystemInDarkTheme()
     val provider = state?.provider

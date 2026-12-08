@@ -71,8 +71,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.landpoint.app.R
 import com.landpoint.app.data.model.Land
@@ -105,7 +105,7 @@ fun LandDetailScreen(
     onEdit: (String) -> Unit,
     onCompass: (String) -> Unit,
     onShape: (String) -> Unit,
-    viewModel: LandDetailViewModel = viewModel()
+    viewModel: LandDetailViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()

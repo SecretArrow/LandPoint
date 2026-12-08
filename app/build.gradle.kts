@@ -6,6 +6,10 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+    // Dependency injection (Phase 10, ADR-012). Runs through KSP, never kapt:
+    // the app compiles on Kotlin 2.0.21, which kapt cannot carry without the
+    // build-time cost ADR-003 rejected in the first place.
+    alias(libs.plugins.hilt)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
     alias(libs.plugins.kover)
@@ -233,6 +237,17 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+
+    // Dependency injection (Phase 10, ADR-012). One runtime artifact plus the
+    // KSP processor that generates the component; the androidx pair exists only
+    // for @HiltWorker, so the two WorkManager jobs resolve their dependencies
+    // from the same graph every ViewModel does. No hilt-navigation-compose: the
+    // Hilt-generated Activity serves @HiltViewModel through the plain
+    // androidx viewModel() call the screens already make.
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.android.compiler)
+    implementation(libs.androidx.hilt.work)
+    ksp(libs.androidx.hilt.compiler)
     // Encrypts the database at rest. Consumer ProGuard rules come with the AAR, so
     // R8 keeps the native entry points without anything added here.
     implementation(libs.sqlcipher.android)

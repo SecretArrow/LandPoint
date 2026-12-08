@@ -3,14 +3,16 @@ package com.landpoint.app.ui.reports
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.landpoint.app.AppContainer
 import com.landpoint.app.R
+import com.landpoint.app.data.LandRepository
 import com.landpoint.app.data.SettingsRepository
+import com.landpoint.app.data.export.ImportExportManager
+import com.landpoint.app.data.export.PdfExporter
 import com.landpoint.app.data.model.Land
 import com.landpoint.app.data.model.LandStatus
-import com.landpoint.app.ui.container
+import com.landpoint.app.util.AppStrings
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -31,13 +33,14 @@ data class ReportsUiState(
     val isBusy: Boolean = false
 )
 
-class ReportsViewModel(container: AppContainer) : ViewModel() {
-
-    private val repository = container.repository
-    private val importExport = container.importExport
-    private val pdfExporter = container.pdfExporter
-    private val settings = container.settings
-    private val strings = container.strings
+@HiltViewModel
+class ReportsViewModel @Inject constructor(
+    private val repository: LandRepository,
+    private val importExport: ImportExportManager,
+    private val pdfExporter: PdfExporter,
+    private val settings: SettingsRepository,
+    private val strings: AppStrings
+) : ViewModel() {
 
     private val busy = MutableStateFlow(false)
     private val _message = MutableStateFlow<String?>(null)
@@ -138,11 +141,5 @@ class ReportsViewModel(container: AppContainer) : ViewModel() {
 
     fun consumeMessage() {
         _message.value = null
-    }
-
-    companion object {
-        val FACTORY = viewModelFactory {
-            initializer { ReportsViewModel(container()) }
-        }
     }
 }

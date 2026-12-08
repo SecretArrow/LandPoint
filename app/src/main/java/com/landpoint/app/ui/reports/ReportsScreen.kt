@@ -61,7 +61,7 @@ import com.landpoint.app.util.AreaFormat
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ReportsScreen(onOpenSettings: () -> Unit, onBack: (() -> Unit)? = null) {
-    val viewModel: ReportsViewModel = viewModel(factory = ReportsViewModel.FACTORY)
+    val viewModel: ReportsViewModel = viewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }

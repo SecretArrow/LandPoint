@@ -24,6 +24,8 @@ import com.landpoint.app.ui.onboarding.OnboardingScreen
 import com.landpoint.app.ui.security.AppLockGate
 import com.landpoint.app.ui.theme.LandPointTheme
 import com.landpoint.app.util.Localization
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.launch
 
 /**
@@ -38,8 +40,22 @@ private const val STARTUP_HOLD_MS = 700L
  * A [FragmentActivity] rather than a plain ComponentActivity because the app lock
  * uses BiometricPrompt, which hosts itself in a fragment. FragmentActivity is a
  * ComponentActivity, so Compose and the ViewModel wiring are unaffected.
+ *
+ * [AndroidEntryPoint] (Phase 10, ADR-012) makes the Hilt-generated superclass
+ * inject the fields below before [onCreate] runs, and is also what serves every
+ * [com.landpoint.app.ui] ViewModel from the graph through the plain `viewModel()`
+ * call each screen already makes — no per-screen factory survives the migration.
  */
+@AndroidEntryPoint
 class MainActivity : FragmentActivity() {
+
+    /**
+     * The settings the first screen is decided from. Injected before [onCreate],
+     * so the splash-hand-over reads the same DataStore the container used to
+     * hand out.
+     */
+    @Inject
+    lateinit var settings: SettingsRepository
 
     /**
      * True once the lock and introduction settings have arrived — the two answers
@@ -64,8 +80,6 @@ class MainActivity : FragmentActivity() {
         splash.setKeepOnScreenCondition {
             !startupReady && SystemClock.uptimeMillis() < holdUntil
         }
-
-        val settings = (application as LandPointApp).container.settings
 
         setContent {
             val darkMode by settings.darkMode.collectAsStateWithLifecycle(

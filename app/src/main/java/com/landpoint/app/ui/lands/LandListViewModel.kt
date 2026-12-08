@@ -4,8 +4,6 @@ import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.landpoint.app.PendingDeletes
 import com.landpoint.app.R
 import com.landpoint.app.data.LandRepository
@@ -15,10 +13,11 @@ import com.landpoint.app.data.export.ImportExportManager
 import com.landpoint.app.data.export.PdfExporter
 import com.landpoint.app.data.model.Land
 import com.landpoint.app.location.LocationProvider
-import com.landpoint.app.ui.container
 import com.landpoint.app.util.AppStrings
 import com.landpoint.app.util.GeoUtils
 import com.landpoint.app.util.NaturalOrder
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -127,7 +126,8 @@ data class LandListUiState(
     val totalAreaSqm: Double get() = lands.sumOf { it.areaSqm ?: 0.0 }
 }
 
-class LandListViewModel(
+@HiltViewModel
+class LandListViewModel @Inject constructor(
     private val repository: LandRepository,
     private val locationProvider: LocationProvider,
     private val importExport: ImportExportManager,
@@ -397,20 +397,5 @@ class LandListViewModel(
          * it a beat earlier to keep the offer honest.
          */
         private const val UNDO_WINDOW_MS = 8_000L
-
-        val Factory = viewModelFactory {
-            initializer {
-                val c = container()
-                LandListViewModel(
-                    c.repository,
-                    c.locationProvider,
-                    c.importExport,
-                    c.pdfExporter,
-                    c.strings,
-                    c.settings,
-                    c.pendingDeletes
-                )
-            }
-        }
     }
 }

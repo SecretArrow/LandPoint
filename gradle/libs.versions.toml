@@ -76,6 +76,20 @@ roborazzi = "1.32.2"
 # from it. 1.5.x raises its kotlin-stdlib requirement; nothing in the phase
 # asks for anything the 1.4 line does not already carry.
 camerax = "1.4.1"
+# 2.52 deliberately, not the newest: it is the last Hilt line that ships its
+# annotation processor for the KSP version this stack already carries
+# (2.0.21-1.0.28, the same one Room compiles with) and builds cleanly against
+# Kotlin 2.0.21 / AGP 8.7.3. Later lines move toward KSP2's own versioning and
+# newer kotlin-stdlib floors, and the migration (Phase 10, ADR-012) needs
+# nothing from them: the graph it replaces was a dozen lazy properties, so the
+# first Hilt release that compiles against this stack is the one it gets.
+hilt = "2.52"
+# 1.2.0 deliberately, not the newest: it is the androidx.hilt line that pairs
+# with Hilt 2.52 for the one thing this app takes from it — @HiltWorker, so the
+# two WorkManager jobs get their dependencies the same way every ViewModel
+# does. Nothing else here: no hilt-navigation-compose (the screens use the
+# plain androidx viewModel(), which the Hilt-generated Activity already serves).
+androidxHilt = "1.2.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -118,6 +132,16 @@ androidx-camera-core = { group = "androidx.camera", name = "camera-core", versio
 androidx-camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "camerax" }
 androidx-camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "camerax" }
 androidx-camera-view = { group = "androidx.camera", name = "camera-view", version.ref = "camerax" }
+# Dependency injection (Phase 10, ADR-012). hilt-android is the runtime the
+# generated components run against; hilt-android-compiler is the KSP processor
+# that builds them (never kapt — the app compiles on Kotlin 2.0.21). The
+# androidx pair is only for the workers: hilt-work carries @HiltWorker, and
+# androidx's own compiler is what generates the worker factories the
+# HiltWorkerFactory serves from the Application's Configuration.
+hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
+hilt-android-compiler = { group = "com.google.dagger", name = "hilt-android-compiler", version.ref = "hilt" }
+androidx-hilt-work = { group = "androidx.hilt", name = "hilt-work", version.ref = "androidxHilt" }
+androidx-hilt-compiler = { group = "androidx.hilt", name = "hilt-compiler", version.ref = "androidxHilt" }
 androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
 androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
@@ -159,6 +183,7 @@ kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintPlugin" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }

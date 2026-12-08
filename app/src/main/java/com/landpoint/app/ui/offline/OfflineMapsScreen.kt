@@ -112,7 +112,7 @@ private const val FINE_AREA_LIMIT = 10.0
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OfflineMapsScreen(onBack: () -> Unit, viewModel: OfflineMapsViewModel = viewModel(factory = OfflineMapsViewModel.Factory)) {
+fun OfflineMapsScreen(onBack: () -> Unit, viewModel: OfflineMapsViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val anchor by viewModel.anchor.collectAsStateWithLifecycle()
     val prefs = rememberMapPrefs()

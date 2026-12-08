@@ -105,7 +105,7 @@ fun LandDetailScreen(
     onEdit: (String) -> Unit,
     onCompass: (String) -> Unit,
     onShape: (String) -> Unit,
-    viewModel: LandDetailViewModel = viewModel(factory = LandDetailViewModel.Factory)
+    viewModel: LandDetailViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()

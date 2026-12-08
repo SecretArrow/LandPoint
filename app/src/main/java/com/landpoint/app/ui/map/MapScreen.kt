@@ -71,7 +71,7 @@ fun MapScreen(
     onBack: (() -> Unit)? = null,
     onOpenLand: (String) -> Unit,
     onOpenOfflineMaps: () -> Unit,
-    viewModel: MapViewModel = viewModel(factory = MapViewModel.Factory)
+    viewModel: MapViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val prefs = rememberMapPrefs()

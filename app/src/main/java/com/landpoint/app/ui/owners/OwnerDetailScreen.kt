@@ -59,7 +59,7 @@ import java.text.DateFormat
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OwnerDetailScreen(onBack: () -> Unit, onEdit: (String) -> Unit, onOpenLand: (String) -> Unit) {
-    val viewModel: OwnerDetailViewModel = viewModel(factory = OwnerDetailViewModel.FACTORY)
+    val viewModel: OwnerDetailViewModel = viewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var confirmDelete by remember { mutableStateOf(false) }
 

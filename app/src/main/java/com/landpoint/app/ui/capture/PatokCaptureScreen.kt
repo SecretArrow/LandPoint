@@ -79,11 +79,7 @@ import kotlin.math.roundToInt
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PatokCaptureScreen(
-    onDone: (String) -> Unit,
-    onCancel: () -> Unit,
-    viewModel: PatokCaptureViewModel = viewModel(factory = PatokCaptureViewModel.Factory)
-) {
+fun PatokCaptureScreen(onDone: (String) -> Unit, onCancel: () -> Unit, viewModel: PatokCaptureViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHost = remember { SnackbarHostState() }
     val context = LocalContext.current

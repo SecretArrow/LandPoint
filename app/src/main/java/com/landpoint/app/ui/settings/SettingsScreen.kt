@@ -93,7 +93,7 @@ fun SettingsScreen(
     // Debug builds only (see DebugRoutes): null in a release build, so no row
     // is drawn even if a release caller wired something up by mistake.
     onOpenGallery: (() -> Unit)? = null,
-    viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)
+    viewModel: SettingsViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val storage by viewModel.storage.collectAsStateWithLifecycle()

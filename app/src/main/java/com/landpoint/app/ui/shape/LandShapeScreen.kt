@@ -68,11 +68,7 @@ import kotlin.math.roundToInt
  * here is a way back into it.
  */
 @Composable
-fun LandShapeScreen(
-    onBack: () -> Unit,
-    onEdit: (String) -> Unit,
-    viewModel: LandShapeViewModel = viewModel(factory = LandShapeViewModel.Factory)
-) {
+fun LandShapeScreen(onBack: () -> Unit, onEdit: (String) -> Unit, viewModel: LandShapeViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val prefs = rememberMapPrefs()
     val controller = rememberLandMapController()

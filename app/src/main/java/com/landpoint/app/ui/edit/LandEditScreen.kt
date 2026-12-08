@@ -116,7 +116,7 @@ fun LandEditScreen(
     onCapture: () -> Unit = {},
     capturePhotoPath: String? = null,
     onCaptureConsumed: () -> Unit = {},
-    viewModel: LandEditViewModel = viewModel(factory = LandEditViewModel.Factory)
+    viewModel: LandEditViewModel = viewModel()
 ) {
     // Raised by the preview screen's Save button: the draft belongs to this
     // editor, so saving happens here once navigation has returned.

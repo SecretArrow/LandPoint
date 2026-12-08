@@ -98,7 +98,7 @@ fun LandListScreen(
      * right words then, not the dashboard.
      */
     headerContent: (@Composable () -> Unit)? = null,
-    viewModel: LandListViewModel = viewModel(factory = LandListViewModel.Factory)
+    viewModel: LandListViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val deletedLand by viewModel.deletedLand.collectAsStateWithLifecycle()

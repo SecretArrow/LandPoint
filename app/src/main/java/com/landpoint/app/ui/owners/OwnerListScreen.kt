@@ -62,7 +62,7 @@ import com.landpoint.app.R
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OwnerListScreen(onOpenOwner: (String) -> Unit, onNewOwner: () -> Unit, onBack: (() -> Unit)? = null) {
-    val viewModel: OwnerListViewModel = viewModel(factory = OwnerListViewModel.FACTORY)
+    val viewModel: OwnerListViewModel = viewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var searchOpen by remember { mutableStateOf(false) }
     var sortMenuOpen by remember { mutableStateOf(false) }

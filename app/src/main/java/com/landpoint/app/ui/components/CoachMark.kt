@@ -21,12 +21,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.landpoint.app.data.SettingsRepository
-import com.landpoint.app.ui.container
 import com.landpoint.app.ui.theme.Elevation
 import com.landpoint.app.ui.theme.Spacing
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
@@ -39,7 +38,8 @@ import kotlinx.coroutines.launch
  * the same deal [MapPrefsViewModel] offers — so a mark dismissed in the corner
  * picker never returns on the map tab either.
  */
-class CoachMarkViewModel(private val settings: SettingsRepository) : ViewModel() {
+@HiltViewModel
+class CoachMarkViewModel @Inject constructor(private val settings: SettingsRepository) : ViewModel() {
 
     /**
      * Whether [mark] has been dismissed. Reads the stored flag; the screen shows
@@ -56,14 +56,6 @@ class CoachMarkViewModel(private val settings: SettingsRepository) : ViewModel()
     fun dismiss(mark: SettingsRepository.CoachMark) {
         viewModelScope.launch { settings.setCoachMarkSeen(mark) }
     }
-
-    companion object {
-        val Factory = viewModelFactory {
-            initializer {
-                CoachMarkViewModel(container().settings)
-            }
-        }
-    }
 }
 
 /**
@@ -78,7 +70,7 @@ class CoachMarkHandle(val visible: Boolean, val dismiss: () -> Unit)
 /** Reads [mark]'s record and hands the screen a [CoachMarkHandle] for it. */
 @Composable
 fun rememberCoachMark(mark: SettingsRepository.CoachMark): CoachMarkHandle {
-    val viewModel: CoachMarkViewModel = viewModel(factory = CoachMarkViewModel.Factory)
+    val viewModel: CoachMarkViewModel = viewModel()
     val seen by viewModel.seen(mark).collectAsStateWithLifecycle(initialValue = true)
     return CoachMarkHandle(visible = !seen, dismiss = { viewModel.dismiss(mark) })
 }

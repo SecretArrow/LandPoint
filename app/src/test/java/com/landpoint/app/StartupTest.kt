@@ -36,7 +36,12 @@ class StartupTest {
 
     private fun launchAndAssert() {
         val app = ApplicationProvider.getApplicationContext<LandPointApp>()
-        assertNotNull("Application.onCreate must have built the container", app.container)
+        // With the Hilt graph (ADR-012) the process-level wiring is injected into
+        // the Application before onCreate's body runs; a member that stayed
+        // uninjected would have thrown there, but the assertion keeps the same
+        // intent the old container check had: the graph was built, and the app
+        // object is wired.
+        assertNotNull("Application.onCreate must have been injected", app.crashReporting)
 
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             assertNotNull("MainActivity must reach a resumed state", controller.get())

@@ -64,7 +64,7 @@ import java.util.Locale
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RecentlyDeletedScreen(onBack: () -> Unit, viewModel: RecentlyDeletedViewModel = viewModel(factory = RecentlyDeletedViewModel.Factory)) {
+fun RecentlyDeletedScreen(onBack: () -> Unit, viewModel: RecentlyDeletedViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHost = remember { SnackbarHostState() }
 

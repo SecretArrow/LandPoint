@@ -43,7 +43,7 @@ import kotlin.math.min
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CompassScreen(onBack: () -> Unit, viewModel: CompassViewModel = viewModel(factory = CompassViewModel.Factory)) {
+fun CompassScreen(onBack: () -> Unit, viewModel: CompassViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val heading = rememberDeviceHeading()
 

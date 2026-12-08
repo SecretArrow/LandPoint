@@ -57,7 +57,7 @@ import java.io.File
 @Composable
 fun OwnerFormScreen(ownerId: String?, onDone: () -> Unit, onCancel: () -> Unit) {
     key(ownerId) {
-        val viewModel: OwnerFormViewModel = viewModel(factory = OwnerFormViewModel.FACTORY)
+        val viewModel: OwnerFormViewModel = viewModel()
         val state by viewModel.uiState.collectAsStateWithLifecycle()
         var unsavedChanges by remember { mutableStateOf(false) }
         var confirmExit by remember { mutableStateOf(false) }

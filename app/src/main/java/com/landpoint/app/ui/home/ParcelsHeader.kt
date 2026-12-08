@@ -53,7 +53,7 @@ import java.util.Date
  */
 @Composable
 fun ParcelsHeader(onOpenOwners: () -> Unit, onOpenReports: () -> Unit, modifier: Modifier = Modifier) {
-    val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.FACTORY)
+    val viewModel: HomeViewModel = viewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     Column(

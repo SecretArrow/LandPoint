@@ -11,8 +11,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.landpoint.app.data.BasemapMode
 import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.map.MapProvider
@@ -20,7 +18,8 @@ import com.landpoint.app.map.MapProviders
 import com.landpoint.app.map.MapStyle
 import com.landpoint.app.map.MapStyleFactory
 import com.landpoint.app.map.offline.ArchiveStore
-import com.landpoint.app.ui.container
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -43,8 +42,12 @@ import kotlinx.coroutines.launch
  * release it in `onCleared`; a style document has nothing to release, so that whole
  * pairing is gone and what a screen gets instead is a string.
  */
-class MapPrefsViewModel(private val settings: SettingsRepository, private val archives: ArchiveStore, private val styles: MapStyleFactory) :
-    ViewModel() {
+@HiltViewModel
+class MapPrefsViewModel @Inject constructor(
+    private val settings: SettingsRepository,
+    private val archives: ArchiveStore,
+    private val styles: MapStyleFactory
+) : ViewModel() {
 
     /**
      * What is drawn, what units to rule in, and whether there is an imported map to
@@ -83,19 +86,6 @@ class MapPrefsViewModel(private val settings: SettingsRepository, private val ar
 
     fun select(mode: BasemapMode) {
         viewModelScope.launch { settings.setBasemap(mode) }
-    }
-
-    companion object {
-        val Factory = viewModelFactory {
-            initializer {
-                val container = container()
-                MapPrefsViewModel(
-                    settings = container.settings,
-                    archives = container.archiveStore,
-                    styles = container.mapStyleFactory
-                )
-            }
-        }
     }
 }
 
@@ -172,7 +162,7 @@ class MapPrefs internal constructor(
  * handle. Finding the archive is part of resolving the preference, so it happens here.
  */
 @Composable
-fun rememberMapPrefs(viewModel: MapPrefsViewModel = viewModel(factory = MapPrefsViewModel.Factory)): MapPrefs {
+fun rememberMapPrefs(viewModel: MapPrefsViewModel = viewModel()): MapPrefs {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val dark = isSystemInDarkTheme()
     val provider = state?.provider

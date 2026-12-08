@@ -2,8 +2,6 @@ package com.landpoint.app.ui.offline
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.landpoint.app.R
 import com.landpoint.app.data.LandRepository
 import com.landpoint.app.location.LocationProvider
@@ -15,11 +13,12 @@ import com.landpoint.app.map.offline.OfflineDownloadCoordinator
 import com.landpoint.app.map.offline.Quote
 import com.landpoint.app.map.offline.SavedRegion
 import com.landpoint.app.map.offline.StartResult
-import com.landpoint.app.ui.container
 import com.landpoint.app.util.AppStrings
 import com.landpoint.app.util.GeoPoint
 import com.landpoint.app.util.formatBytes
 import com.landpoint.app.util.formatCount
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -59,7 +58,8 @@ data class OfflineMapsUiState(
  * that is genuinely about this screen — costing the rectangle the user is dragging,
  * and turning a refusal into a sentence.
  */
-class OfflineMapsViewModel(
+@HiltViewModel
+class OfflineMapsViewModel @Inject constructor(
     private val downloads: OfflineDownloadCoordinator,
     private val strings: AppStrings,
     repository: LandRepository,
@@ -251,19 +251,5 @@ class OfflineMapsViewModel(
             formatBytes(verdict.needed),
             formatBytes(verdict.free)
         )
-    }
-
-    companion object {
-        val Factory = viewModelFactory {
-            initializer {
-                val c = container()
-                OfflineMapsViewModel(
-                    c.offlineDownloads,
-                    c.strings,
-                    c.repository,
-                    c.locationProvider
-                )
-            }
-        }
     }
 }

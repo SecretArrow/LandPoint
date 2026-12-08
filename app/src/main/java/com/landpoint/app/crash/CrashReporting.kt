@@ -1,11 +1,15 @@
 package com.landpoint.app.crash
 
 import android.app.Application
+import android.content.Context
 import android.util.Log
 import com.landpoint.app.BuildConfig
 import com.landpoint.app.R
 import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.util.AppStrings
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -82,8 +86,21 @@ import org.acra.data.StringFormat
  * ACRA's own preference file stays untouched; the switch of record is the app's
  * DataStore, and the two can never disagree because only this class ever calls
  * [ACRA.init].
+ *
+ * Since Phase 10 (ADR-012) the graph constructs it — [Singleton], one per
+ * process, reached only from the Application. The constructor keeps the plain
+ * shape it always had, so nothing about arming ACRA changes with how the
+ * instance is handed out.
  */
-class CrashReporting(private val application: Application, private val settings: SettingsRepository, private val strings: AppStrings) {
+@Singleton
+class CrashReporting @Inject constructor(
+    // The @ApplicationContext qualifier binds Context, not Application; the
+    // concrete instance it hands out is the HiltAndroidApp subclass, so the
+    // cast at [ACRA.init] below is always a no-op at runtime.
+    @ApplicationContext private val application: Context,
+    private val settings: SettingsRepository,
+    private val strings: AppStrings
+) {
 
     /**
      * Lives as long as the process does — like the Application it watches and
@@ -139,7 +156,7 @@ class CrashReporting(private val application: Application, private val settings:
                     .build()
             )
         try {
-            ACRA.init(application, builder)
+            ACRA.init(application as Application, builder)
         } catch (e: IllegalStateException) {
             // A double init would take this path rather than the armed check
             // above only if it raced itself; losing the race is fine, keeping

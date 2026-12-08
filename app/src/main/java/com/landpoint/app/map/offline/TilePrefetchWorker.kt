@@ -2,6 +2,7 @@ package com.landpoint.app.map.offline
 
 import android.content.Context
 import android.util.Log
+import androidx.hilt.work.HiltWorker
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -11,11 +12,14 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.landpoint.app.LandPointApp
+import com.landpoint.app.data.LandRepository
+import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.map.GeoBounds
 import com.landpoint.app.map.MapProvider
 import com.landpoint.app.map.MapProviders
 import com.landpoint.app.util.GeoPoint
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.first
 
@@ -64,25 +68,34 @@ private const val PREFETCH_MAX_ZOOM = 17
  * and the centroid math: every stored parcel polygon's centroid becomes a 500 m
  * box, the boxes are merged into one, and that one box is what the coordinator
  * is asked to download.
+ *
+ * [HiltWorker] (Phase 10, ADR-012) resolves the collaborators below from the
+ * graph, via the factory the Application's WorkManager
+ * [androidx.work.Configuration] supplies — the same graph every ViewModel reads.
  */
-class TilePrefetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+@HiltWorker
+class TilePrefetchWorker @AssistedInject constructor(
+    @Assisted context: Context,
+    @Assisted params: WorkerParameters,
+    private val settings: SettingsRepository,
+    private val repository: LandRepository,
+    private val archiveStore: ArchiveStore,
+    private val downloads: OfflineDownloadCoordinator
+) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        val app = applicationContext as? LandPointApp ?: return Result.failure()
-        val container = app.container
-
         // The toggle is re-read on every run rather than trusted from when the
         // schedule was made: a user who flipped the switch off expects the next
         // periodic tick to do nothing, and a manual run from Settings carries
         // the toggle's current value rather than the value it had when the row
         // was wired up.
-        val enabled = container.settings.autoPrefetchTiles.first()
+        val enabled = settings.autoPrefetchTiles.first()
         if (!enabled) {
             Log.i(TAG, "auto-prefetch is off; skipping")
             return Result.success()
         }
 
-        val threshold = container.settings.prefetchBatteryThreshold.first()
+        val threshold = settings.prefetchBatteryThreshold.first()
         val conditions = PrefetchConditionsReader(applicationContext).read(threshold)
         if (conditions == null) {
             Log.i(TAG, "could not read connectivity or battery; retrying later")
@@ -97,14 +110,14 @@ class TilePrefetchWorker(context: Context, params: WorkerParameters) : Coroutine
             return Result.success()
         }
 
-        val centroids = container.repository.polygonCentroids()
+        val centroids = repository.polygonCentroids()
         val box = TilePrefetchPlan.mergedBox(centroids)
         if (box == null) {
             Log.i(TAG, "no parcel polygons to prefetch")
             return Result.success()
         }
 
-        val provider = resolvedProvider(container)
+        val provider = resolvedProvider()
         if (provider == null || !provider.allowsOfflineDownload) {
             // The current basemap does not permit storing its tiles (e.g. the
             // imported archive, or a source whose licence forbids it). Not a
@@ -115,7 +128,7 @@ class TilePrefetchWorker(context: Context, params: WorkerParameters) : Coroutine
             return Result.success()
         }
 
-        return runCatching { prefetch(container, provider, box) }
+        return runCatching { prefetch(provider, box) }
             .mapCatching { result ->
                 Log.i(TAG, "prefetch result: $result")
                 Result.success()
@@ -137,9 +150,9 @@ class TilePrefetchWorker(context: Context, params: WorkerParameters) : Coroutine
      * budget did its job, and re-running the worker an hour later will only
      * reproduce the same refusal. The coordinator's own logs carry the reason.
      */
-    private suspend fun prefetch(container: com.landpoint.app.AppContainer, provider: MapProvider, box: GeoBounds): StartResult {
+    private suspend fun prefetch(provider: MapProvider, box: GeoBounds): StartResult {
         val name = PREFETCH_REGION_NAME
-        return container.offlineDownloads.start(
+        return downloads.start(
             provider = provider,
             name = name,
             bounds = box,
@@ -158,10 +171,10 @@ class TilePrefetchWorker(context: Context, params: WorkerParameters) : Coroutine
      * whose licence permits storage — so a user who has never picked a basemap
      * still gets a useful prefetch rather than a no-op.
      */
-    private suspend fun resolvedProvider(container: com.landpoint.app.AppContainer): MapProvider? {
-        val chosen = container.settings.basemap.first()
-        val archiveName = container.settings.offlineMap.first()
-        val archive = archiveName?.let { container.archiveStore.spec(it) }
+    private suspend fun resolvedProvider(): MapProvider? {
+        val chosen = settings.basemap.first()
+        val archiveName = settings.offlineMap.first()
+        val archive = archiveName?.let { archiveStore.spec(it) }
         return MapProviders.resolved(chosen, archive).takeIf { it.allowsOfflineDownload }
     }
 

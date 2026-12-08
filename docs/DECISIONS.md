@@ -71,7 +71,8 @@ The redesign collapses Home and Reports into the other tabs: Home's content (par
 
 ## ADR-003 — Hand-rolled `AppContainer` for DI; Hilt deferred
 
-**Status:** Accepted
+**Status:** Superseded by ADR-012 (the graph crossed the reversal trigger recorded below; Phase 10's Hilt item shipped).
+
 **Date:** Carried over from the original build.
 
 ### Context
@@ -346,6 +347,40 @@ Version 5.12.0 deliberately, not the newest: 5.13.x declares kotlin-stdlib 2.2.0
 ### References
 
 `app/src/main/java/com/landpoint/app/crash/CrashReporting.kt` (the gate, the field list and the privacy rationale in KDoc), `app/src/main/java/com/landpoint/app/data/SettingsRepository.kt` (privacy group), `app/build.gradle.kts` (`ACRA_ENDPOINT`), `gradle/libs.versions.toml` (version note), `app/src/main/res/values/strings.xml` (`settings_crash_reports*`).
+
+---
+
+## ADR-012 — Hilt replaces the hand-rolled `AppContainer`; the graph compiles through KSP
+
+**Status:** Accepted (supersedes ADR-003)
+**Date:** Phase 10 of the implementation plan.
+
+### Context
+
+ADR-003 kept a hand-rolled `AppContainer` while the graph stayed small, with an explicit reversal trigger: *"if the graph grows past ~25 entries or scoping becomes hard to reason about, revisit."* The graph crossed the size the trade-off was priced at — twenty-plus singletons spread over the repository, settings (DataStore), location stack, offline-map stack, export stack and the CameraX controller — and every one of the seventeen ViewModels still had to repeat the same factory boilerplate to reach it, while the two WorkManager jobs reached into the graph by casting the Application. The cost ADR-003 feared (annotation-processor build time, APK size) has since changed shape: the project already runs KSP for Room, and Hilt's processor rides the same KSP task rather than a second kapt pass.
+
+### Decision
+
+Replace `AppContainer` with a Hilt graph, compiled through KSP — never kapt, which is the build-time cost ADR-003 was refusing:
+
+- **Hilt 2.52, deliberately.** The release line that ships its processor for the KSP version the project already carries (`2.0.21-1.0.28`, the same one Room compiles with) and builds cleanly against Kotlin 2.0.21 and AGP 8.7.3. Later Hilt lines move toward KSP2's own versioning and newer kotlin-stdlib floors; the graph this replaces was a dozen lazy properties, so the first Hilt release that compiles against this stack is the one it gets.
+- **Providers mirror the container, one line each.** `di/AppModule.kt` and `di/DatabaseModule.kt` construct the same classes with the same arguments the container's `by lazy` properties used — the classes themselves stay annotation-free, so a plain construction (which the JVM tests do) is unchanged by the migration. `@Singleton` everywhere the container held a field; the process-lifetime `CoroutineScope` gets its own qualifier because nothing else should ever inject into it.
+- **Entry points are annotated, not refactored.** `@HiltAndroidApp` on the Application, `@AndroidEntryPoint` on `MainActivity` (a `FragmentActivity` for the app lock's BiometricPrompt — a supported Hilt host) and on the walk service. `LandPointApp.onCreate` keeps its exact launch order: MapLibre init, the bin-purge schedule, the prefetch watcher, the crash-report gate — only the way settings and the gate are reached changed (member injection instead of a container field).
+- **ACRA stays exactly as ADR-011 left it.** `CrashReporting` gains `@Singleton` and an `@Inject` constructor but nothing else: still constructed from (application, settings, strings), still armed only when the DataStore switch is on and `BuildConfig.ACRA_ENDPOINT` is non-blank, still a four-field report with a toast. Off by default means dead, as before.
+- **ViewModels take what they use, not the container.** All seventeen become `@HiltViewModel` with `@Inject constructor` over the dependencies they already had; the five that took the whole `AppContainer` (home, owners, reports) now take the individual collaborators their bodies actually read, and the patok capture's two stream-shaped parameters get qualifiers (`@LocationFixes`, `@CoordFormatDms`) because Hilt cannot tell two `Flow`s apart. Every `viewModel(factory = ...)` call site becomes a plain `viewModel()` — the generated Activity serves the Hilt factory. Each ViewModel stays directly constructible with fakes, which is why no unit test grows Hilt test infrastructure.
+- **Workers come along the same way.** Both jobs are `@HiltWorker` with `@AssistedInject`; the Application implements WorkManager's `Configuration.Provider` with the injected `HiltWorkerFactory`, and the library's default initializer is removed from the manifest so there is exactly one configuration. The schedules themselves — constraints, unique names, `KEEP` policies, re-assertion on every launch — are untouched.
+
+### Consequences
+
+- **Positive.** The reversal trigger ADR-003 recorded is honored rather than waited on: the graph is now machine-checked (a missing binding is a compile error, not a `lateinit` crash on a cold start), and the per-ViewModel factory boilerplate — seventeen near-identical companions — is gone.
+- **Positive.** Adding a screen no longer means editing two files (ViewModel + container); the graph edits only when a genuinely new singleton appears.
+- **Negative.** An annotation processor joins the build. Measured against the same KSP task Room already runs, and against a graph Hilt now validates at compile time, the trade ADR-003 priced in 2024 no longer holds.
+- **Negative.** The graph is no longer readable in one file. It is instead checkable by the compiler, which is the part a growing codebase needs more.
+- **Note.** WorkManager moves to on-demand initialization (the standard companion of `Configuration.Provider`). The first `WorkManager.getInstance` call still happens in `Application.onCreate` for the purge schedule, so nothing about when jobs are asserted changes.
+
+### References
+
+`app/src/main/java/com/landpoint/app/di/AppModule.kt` and `app/src/main/java/com/landpoint/app/di/DatabaseModule.kt` (the graph), `app/src/main/java/com/landpoint/app/LandPointApp.kt` (`@HiltAndroidApp`, the WorkManager configuration), `app/src/main/java/com/landpoint/app/crash/CrashReporting.kt` (the ACRA gate, unchanged), `gradle/libs.versions.toml` (the Hilt version note), `docs/IMPLEMENTATION_PLAN.md` Phase 10.
 
 ---
 

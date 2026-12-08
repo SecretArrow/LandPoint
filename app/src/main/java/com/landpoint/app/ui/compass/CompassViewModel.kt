@@ -2,16 +2,14 @@ package com.landpoint.app.ui.compass
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.landpoint.app.data.LandRepository
 import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.data.model.Land
 import com.landpoint.app.location.LocationProvider
-import com.landpoint.app.ui.container
 import com.landpoint.app.util.GeoUtils
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -29,7 +27,8 @@ data class CompassUiState(
     val isWaitingForFix: Boolean = true
 )
 
-class CompassViewModel(
+@HiltViewModel
+class CompassViewModel @Inject constructor(
     repository: LandRepository,
     private val locationProvider: LocationProvider,
     settings: SettingsRepository,
@@ -78,20 +77,6 @@ class CompassViewModel(
                 .collect { location ->
                     position.value = Triple(location.latitude, location.longitude, location.accuracy)
                 }
-        }
-    }
-
-    companion object {
-        val Factory = viewModelFactory {
-            initializer {
-                val c = container()
-                CompassViewModel(
-                    c.repository,
-                    c.locationProvider,
-                    c.settings,
-                    createSavedStateHandle()
-                )
-            }
         }
     }
 }

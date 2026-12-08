@@ -2,11 +2,10 @@ package com.landpoint.app.ui.owners
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.landpoint.app.AppContainer
+import com.landpoint.app.data.LandRepository
 import com.landpoint.app.data.model.Owner
-import com.landpoint.app.ui.container
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -47,9 +46,8 @@ data class OwnerListUiState(val query: String = "", val sort: OwnerSort = OwnerS
         }
 }
 
-class OwnerListViewModel(container: AppContainer) : ViewModel() {
-
-    private val repository = container.repository
+@HiltViewModel
+class OwnerListViewModel @Inject constructor(repository: LandRepository) : ViewModel() {
 
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
@@ -71,11 +69,5 @@ class OwnerListViewModel(container: AppContainer) : ViewModel() {
 
     fun setSort(sort: OwnerSort) {
         _sort.update { sort }
-    }
-
-    companion object {
-        val FACTORY = viewModelFactory {
-            initializer { OwnerListViewModel(container()) }
-        }
     }
 }

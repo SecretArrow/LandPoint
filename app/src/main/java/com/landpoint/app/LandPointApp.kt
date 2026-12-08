@@ -3,35 +3,69 @@ package com.landpoint.app
 import android.app.Application
 import android.os.Build
 import android.util.Log
+import androidx.hilt.work.HiltWorkerFactory
+import androidx.work.Configuration
 import com.landpoint.app.crash.CrashReporting
 import com.landpoint.app.data.RecentlyDeletedWorker
+import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.map.MapLibreInit
 import com.landpoint.app.map.offline.TilePrefetchWorker
+import dagger.hilt.android.HiltAndroidApp
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
-class LandPointApp : Application() {
-
-    lateinit var container: AppContainer
-        private set
+/**
+ * The application class, and since Phase 10 (ADR-012) the root of the Hilt
+ * component tree: [HiltAndroidApp] builds the graph the hand-rolled
+ * `AppContainer` used to build, and member injection below puts the
+ * process-level wiring on this class where the container used to expose it.
+ *
+ * What the migration deliberately did NOT move: the launch order. Every step
+ * below runs exactly when it ran before, in exactly the same order, and the
+ * settings the prefetch watcher reads come from the same DataStore the rest of
+ * the app reads — only the way those objects are reached has changed.
+ */
+@HiltAndroidApp
+class LandPointApp :
+    Application(),
+    Configuration.Provider {
 
     /**
-     * Opt-in crash reporting (ADR-011). Held here rather than in the container
-     * because it is process-level wiring, not something any screen or ViewModel
-     * consumes: it watches the settings flow and arms ACRA only if the user's
-     * switch says so and the build carries an endpoint. Constructed after the
-     * container, since it reads the settings through it.
+     * Opt-in crash reporting (ADR-011). Held here rather than in the graph's
+     * depths because it is process-level wiring, not something any screen or
+     * ViewModel consumes: it watches the settings flow and arms ACRA only if
+     * the user's switch says so and the build carries an endpoint. Injected
+     * before [onCreate] runs, so its first DataStore read still happens against
+     * a fully built graph.
      */
+    @Inject
     lateinit var crashReporting: CrashReporting
-        private set
+
+    /**
+     * The settings repository, for the prefetch-schedule watcher below. The
+     * rest of the app reaches Settings through its own injection points; only
+     * the watcher needs it at process scope.
+     */
+    @Inject
+    lateinit var settings: SettingsRepository
+
+    /**
+     * Serves the two WorkManager jobs ([RecentlyDeletedWorker],
+     * [TilePrefetchWorker]) their dependencies from the graph, via the
+     * [Configuration] below. The library's default initializer is removed from
+     * the manifest so this is the one configuration WorkManager ever runs with.
+     */
+    @Inject
+    lateinit var workerFactory: HiltWorkerFactory
 
     /**
      * Process-lifetime scope for the prefetch-schedule watcher.
      *
-     * Its own scope rather than the container's `appScope` so the watcher is
+     * Its own scope rather than the graph's application scope so the watcher is
      * not entangled with the offline download queue: cancelling one should
      * never cancel the other, and the two have nothing to share.
      */
@@ -39,8 +73,6 @@ class LandPointApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        container = AppContainer(this)
-        crashReporting = CrashReporting(this, container.settings, container.strings)
 
         // Before any MapView is constructed, and here rather than on a map screen
         // because it loads the native rendering library — a cost worth paying while
@@ -87,7 +119,7 @@ class LandPointApp : Application() {
             runCatching {
                 prefetchScope.launch {
                     runCatching {
-                        container.settings.autoPrefetchTiles.distinctUntilChanged().collect { on ->
+                        settings.autoPrefetchTiles.distinctUntilChanged().collect { on ->
                             runCatching {
                                 if (on) {
                                     TilePrefetchWorker.scheduleIfNeeded(this@LandPointApp)
@@ -102,11 +134,21 @@ class LandPointApp : Application() {
         }
 
         // Last, so the gate's first DataStore read happens against a fully built
-        // container. It arms nothing unless the switch is on and the build has an
+        // graph. It arms nothing unless the switch is on and the build has an
         // endpoint; on the default install both answers are "no" and ACRA's code
         // is never reached.
         crashReporting.start()
     }
+
+    /**
+     * WorkManager's configuration: the factory that resolves the two workers'
+     * dependencies, and nothing else — the defaults the library chooses for
+     * executors and logging are the ones it chose before the migration too.
+     */
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder()
+            .setWorkerFactory(workerFactory)
+            .build()
 
     private companion object {
         const val TAG = "LandPointApp"

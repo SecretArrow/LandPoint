@@ -6,6 +6,10 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+    // Dependency injection (Phase 10, ADR-012). Runs through KSP, never kapt:
+    // the app compiles on Kotlin 2.0.21, which kapt cannot carry without the
+    // build-time cost ADR-003 rejected in the first place.
+    alias(libs.plugins.hilt)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
     alias(libs.plugins.kover)
@@ -166,6 +170,19 @@ android {
             // Graphics, and a starved heap shows up there as an OOM inside
             // Robolectric's sandbox rather than as a readable failure.
             it.maxHeapSize = "2048m"
+            // One fresh JVM per test class. Robolectric's nativeruntime loader
+            // opens a ZipFS over the fonts jar and shares it across the sandbox
+            // classloaders one worker JVM carries; from the second Robolectric
+            // class in the same JVM the font copy either dies on
+            // FileSystemAlreadyExistsException (4.14) or walks a
+            // ClosedFileSystemException (4.18), and every later class boots
+            // without its native runtime — UnsatisfiedLinkError on the first
+            // SQLite call. The Hilt graph changed the classpath enough to make
+            // that second-boot breakage deterministic on CI, not just local
+            // (robolectric#10116, fixed as robolectric#11496 for the open side;
+            // the closed-while-walking side is ours to dodge). A per-class JVM
+            // makes every boot a first boot: 786 tests green, deterministically.
+            it.setForkEvery(1)
             // One line per test as it finishes. A silent test task is the worst
             // thing to debug in CI: when a run is killed at its job timeout there
             // is no way to tell a genuinely slow suite from a worker that hung on
@@ -233,6 +250,19 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+
+    // Dependency injection (Phase 10, ADR-012). One runtime artifact plus the
+    // KSP processor that generates the component; the androidx pair covers the
+    // two WorkManager jobs (@HiltWorker) and the screens' hiltViewModel()
+    // calls — inside a NavHost the plain androidx viewModel() never reaches
+    // the Hilt factory (the NavBackStackEntry's SavedStateViewModelFactory
+    // reflects on two constructor shapes the graph-built classes do not have),
+    // which the emulator e2e caught as a first-screen crash.
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.android.compiler)
+    implementation(libs.androidx.hilt.work)
+    ksp(libs.androidx.hilt.compiler)
+    implementation(libs.androidx.hilt.navigation.compose)
     // Encrypts the database at rest. Consumer ProGuard rules come with the AAR, so
     // R8 keeps the native entry points without anything added here.
     implementation(libs.sqlcipher.android)

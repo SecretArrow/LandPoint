@@ -14,13 +14,14 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import com.landpoint.app.LandPointApp
 import com.landpoint.app.MainActivity
 import com.landpoint.app.R
 import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.util.AppStrings
 import com.landpoint.app.util.GeoPoint
 import com.landpoint.app.util.GeoUtils
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -42,7 +43,11 @@ import kotlinx.coroutines.launch
  * screen's own Finish, from the notification's, or by the stream ending because
  * permission was withdrawn. It holds no state of its own — the track lives in
  * [WalkSession], so a screen that comes and goes reads the same walk.
+ *
+ * [AndroidEntryPoint] (Phase 10, ADR-012) injects its collaborators below, so the
+ * service no longer casts the application to reach a container.
  */
+@AndroidEntryPoint
 class WalkTrackService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -53,7 +58,14 @@ class WalkTrackService : Service() {
     /** The unit the user reads distances in, followed live for the notification. */
     private var imperial = false
 
-    private val strings: AppStrings by lazy { container().strings }
+    @Inject
+    lateinit var strings: AppStrings
+
+    @Inject
+    lateinit var settings: SettingsRepository
+
+    @Inject
+    lateinit var locationProvider: LocationProvider
 
     private val notifications: NotificationManagerCompat by lazy {
         NotificationManagerCompat.from(this)
@@ -101,16 +113,14 @@ class WalkTrackService : Service() {
             return START_NOT_STICKY
         }
 
-        val container = container()
-
         scope.launch {
-            container.settings.units.collect {
+            settings.units.collect {
                 imperial = it == SettingsRepository.Units.IMPERIAL
             }
         }
 
         recording = scope.launch {
-            container.locationProvider
+            locationProvider
                 .observeLocation(INTERVAL_MS, MIN_DISTANCE_M)
                 .collect { fix ->
                     val kept = WalkSession.offer(
@@ -148,8 +158,6 @@ class WalkTrackService : Service() {
         WalkSession.end()
         super.onDestroy()
     }
-
-    private fun container() = (application as LandPointApp).container
 
     /**
      * The channel this service's notification lives on.

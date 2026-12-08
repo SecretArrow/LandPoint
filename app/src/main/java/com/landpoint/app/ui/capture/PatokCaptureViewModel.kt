@@ -2,18 +2,18 @@ package com.landpoint.app.ui.capture
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.landpoint.app.R
 import com.landpoint.app.data.PhotoStamper
 import com.landpoint.app.data.PhotoStore
-import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.data.StampData
+import com.landpoint.app.di.CoordFormatDms
+import com.landpoint.app.di.LocationFixes
 import com.landpoint.app.location.LocationData
-import com.landpoint.app.ui.container
 import com.landpoint.app.util.AppStrings
 import com.landpoint.app.util.GeoUtils
+import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
+import javax.inject.Inject
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -83,15 +82,16 @@ data class PatokCaptureUiState(
  * coordinates, because the whole point of the viewfinder is that what the user
  * sees on screen is what the photo ends up claiming.
  */
-class PatokCaptureViewModel(
+@HiltViewModel
+class PatokCaptureViewModel @Inject constructor(
     camera: CaptureCamera,
     private val photoStore: PhotoStore,
     private val photoStamper: PhotoStamper,
     private val strings: AppStrings,
     /** The live position feed, from [com.landpoint.app.location.LocationProvider.observeLocation]. */
-    fixes: Flow<LocationData>,
+    @LocationFixes fixes: Flow<LocationData>,
     /** The coordinate-format setting, already reduced to "DMS?". */
-    coordFormatDms: Flow<Boolean>
+    @CoordFormatDms coordFormatDms: Flow<Boolean>
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PatokCaptureUiState())
@@ -232,24 +232,6 @@ class PatokCaptureViewModel(
                 dms = state.dms
             )
         )
-    }
-
-    companion object {
-        val Factory = viewModelFactory {
-            initializer {
-                val c = container()
-                PatokCaptureViewModel(
-                    camera = c.captureCamera,
-                    photoStore = c.photoStore,
-                    photoStamper = c.photoStamper,
-                    strings = c.strings,
-                    fixes = c.locationProvider.observeLocation(),
-                    coordFormatDms = c.settings.coordFormat.map {
-                        it == SettingsRepository.CoordFormat.DMS
-                    }
-                )
-            }
-        }
     }
 }
 

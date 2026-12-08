@@ -1,16 +1,14 @@
 package com.landpoint.app.ui.settings
 
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.landpoint.app.PendingDeletes
 import com.landpoint.app.R
 import com.landpoint.app.data.BasemapMode
 import com.landpoint.app.data.LandRepository
 import com.landpoint.app.data.SettingsRepository
-import com.landpoint.app.data.db.DatabaseCipher
 import com.landpoint.app.data.db.DatabaseStorage
 import com.landpoint.app.data.export.BackupManager
 import com.landpoint.app.data.export.DuplicateStrategy
@@ -25,11 +23,12 @@ import com.landpoint.app.map.offline.OfflineDownloadCoordinator
 import com.landpoint.app.map.offline.PmtilesResult
 import com.landpoint.app.map.offline.TilePrefetchPlan
 import com.landpoint.app.map.offline.UnsupportedType
-import com.landpoint.app.ui.application
-import com.landpoint.app.ui.container
 import com.landpoint.app.util.AppStrings
 import com.landpoint.app.util.Localization
 import com.landpoint.app.util.formatBytes
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -123,7 +122,8 @@ private data class BasemapAnd(
     val privacy: SettingsRepository.Privacy
 )
 
-class SettingsViewModel(
+@HiltViewModel
+class SettingsViewModel @Inject constructor(
     private val settings: SettingsRepository,
     private val repository: LandRepository,
     /**
@@ -146,7 +146,7 @@ class SettingsViewModel(
      * "Refresh offline tiles now" action. Held as the application context so the
      * ViewModel does not outlive whatever screen launched it.
      */
-    private val appContext: android.content.Context
+    @ApplicationContext private val appContext: Context
 ) : ViewModel() {
 
     private val busy = MutableStateFlow(false)
@@ -577,29 +577,5 @@ class SettingsViewModel(
     /** Lets the screen surface a problem it detected itself, e.g. no browser. */
     fun showMessage(text: String) {
         message.value = text
-    }
-
-    companion object {
-        val Factory = viewModelFactory {
-            initializer {
-                val c = container()
-                SettingsViewModel(
-                    c.settings,
-                    // Read after the repository on purpose: resolving that is what
-                    // builds the database, and until it is built there is nothing
-                    // to report about how it is stored.
-                    c.repository,
-                    DatabaseCipher.storage,
-                    c.importExport,
-                    c.backupManager,
-                    c.pdfExporter,
-                    c.archiveStore,
-                    c.offlineDownloads,
-                    c.strings,
-                    c.pendingDeletes,
-                    appContext = application()
-                )
-            }
-        }
     }
 }

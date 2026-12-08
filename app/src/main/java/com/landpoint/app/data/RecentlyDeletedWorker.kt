@@ -1,13 +1,15 @@
 package com.landpoint.app.data
 
 import android.content.Context
+import androidx.hilt.work.HiltWorker
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.landpoint.app.LandPointApp
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
 import java.util.concurrent.TimeUnit
 
 /**
@@ -27,19 +29,20 @@ import java.util.concurrent.TimeUnit
  * job without resetting its window; constraints keep it off a dying battery or
  * a full disk, where skipping a day costs nothing (the parcel is already gone
  * from every list) but running everything at once would not be kind.
+ *
+ * [HiltWorker] (Phase 10, ADR-012) resolves [repository] from the graph, via the
+ * factory the Application's WorkManager [androidx.work.Configuration] supplies.
  */
-class RecentlyDeletedWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+@HiltWorker
+class RecentlyDeletedWorker @AssistedInject constructor(
+    @Assisted context: Context,
+    @Assisted params: WorkerParameters,
+    private val repository: LandRepository
+) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result = try {
-        val app = applicationContext as? LandPointApp
-        if (app == null) {
-            // No container to reach: nothing can be purged from here. Not
-            // retryable — the next app start sweeps anyway.
-            Result.failure()
-        } else {
-            app.container.repository.purgeExpired()
-            Result.success()
-        }
+        repository.purgeExpired()
+        Result.success()
     } catch (e: Exception) {
         // A locked or unreadable database, a full disk — all of it is transient
         // from a background job's point of view. Backing off and trying again

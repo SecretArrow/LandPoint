@@ -4,10 +4,7 @@ import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.landpoint.app.R
 import com.landpoint.app.data.LandRepository
 import com.landpoint.app.data.PhotoStamper
@@ -22,9 +19,9 @@ import com.landpoint.app.data.model.toGeoPoints
 import com.landpoint.app.location.AveragedFix
 import com.landpoint.app.location.FixQuality
 import com.landpoint.app.location.FixSource
+import com.landpoint.app.location.LocationProvider
 import com.landpoint.app.location.WalkRecorder
 import com.landpoint.app.location.WalkTrack
-import com.landpoint.app.ui.container
 import com.landpoint.app.util.AppStrings
 import com.landpoint.app.util.BoundaryEdits
 import com.landpoint.app.util.GeoPoint
@@ -36,8 +33,10 @@ import com.landpoint.app.util.PendingMark
 import com.landpoint.app.util.Placement
 import com.landpoint.app.util.PolygonMath
 import com.landpoint.app.util.PolygonOverlap
+import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
 import java.util.UUID
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -304,9 +303,10 @@ data class LandEditUiState(
  */
 private const val CROSSING_CHECK_LIMIT = 60
 
-class LandEditViewModel(
+@HiltViewModel
+class LandEditViewModel @Inject constructor(
     private val repository: LandRepository,
-    private val locationProvider: com.landpoint.app.location.LocationProvider,
+    private val locationProvider: LocationProvider,
     private val walkRecorder: WalkRecorder,
     private val photoStore: PhotoStore,
     private val photoStamper: PhotoStamper,
@@ -1813,24 +1813,6 @@ class LandEditViewModel(
                 )
             }
             onSaved(id)
-        }
-    }
-
-    companion object {
-        val Factory = viewModelFactory {
-            initializer {
-                val c = container()
-                LandEditViewModel(
-                    c.repository,
-                    c.locationProvider,
-                    c.walkRecorder,
-                    c.photoStore,
-                    c.photoStamper,
-                    c.strings,
-                    c.settings,
-                    createSavedStateHandle()
-                )
-            }
         }
     }
 }

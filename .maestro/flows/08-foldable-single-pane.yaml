@@ -62,6 +62,21 @@ tags:
 # single-pane layout from the two-pane one; the row's presence alongside that
 # absence is what separates "single pane with content" from "two panes with a
 # chosen record", which would also hide the placeholder.
+# A mid-flow ANR wave on the fold AVD ate this exact class of assertion
+# window on 2026-12-08 (run 47331419270): in phase one a third "Pixel
+# Launcher isn't responding" dialog — beyond the two the opening passes had
+# dismissed — landed right before the empty-state assert and swallowed its
+# whole 15s window. This row assert is phase two's own 15s contract window,
+# opened by the same cold-AVD ANR storm the block above re-foregrounds from,
+# so a wave raised after those passes ran would sit over it exactly the same
+# way. Dismiss it when present before asserting. No launchApp here: the
+# re-foregrounding already ran above, and a mid-flow re-launch would reset
+# the record state this assert reads.
+- runFlow:
+    when:
+      visible: '^Wait$'
+    commands:
+      - tapOn: '^Wait$'
 - extendedWaitUntil:
     visible: 'Kebun Percobaan'
     timeout: 15000

@@ -82,6 +82,20 @@ tags:
 # single-pane window the placeholder cannot exist — there is no second pane to
 # hold it — so its visibility is what separates the two-pane layout from the
 # phone one.
+# A mid-flow ANR wave on the fold AVD ate this exact assertion window on
+# 2026-12-08 (run 47331419270, step-012): a third "Pixel Launcher isn't
+# responding" dialog — beyond the two the opening passes had already
+# dismissed — landed right before this wait, the empty-state assert spent
+# its whole 15s window under the modal, and the debug hierarchy held the
+# launcher home screen with LandPoint not in the foreground at all. Dismiss
+# it when present before asserting. No launchApp here: the re-foregrounding
+# already ran at the top, and a mid-flow re-launch would reset the record
+# state.
+- runFlow:
+    when:
+      visible: '^Wait$'
+    commands:
+      - tapOn: '^Wait$'
 - extendedWaitUntil:
     visible: '^(No land saved yet|Belum ada tanah tersimpan)$'
     timeout: 15000
@@ -188,6 +202,17 @@ tags:
 # IN the pane — the list's row tap navigates the pane's own navigation host —
 # so the placeholder is replaced by the record while the list keeps its place
 # beside it.
+# The same mid-flow ANR wave class: a "Pixel Launcher isn't responding"
+# dialog raised right before this tap would eat it and leave the launcher
+# under the row assert that follows, exactly as the 2026-12-08 wave ate the
+# empty-state wait above (step-012 of this flow). Dismiss it when present
+# before tapping — the conditional dismiss alone, no launchApp, so the
+# record just saved in this flow is untouched.
+- runFlow:
+    when:
+      visible: '^Wait$'
+    commands:
+      - tapOn: '^Wait$'
 - tapOn: 'Kebun Percobaan'
 - extendedWaitUntil:
     visible: 'Kebun Percobaan'

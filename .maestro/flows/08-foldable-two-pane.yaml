@@ -175,11 +175,32 @@ tags:
       - tapOn: '^Wait$'
 - launchApp:
     stopApp: false
+# A SECOND ANR wave can land between the re-foreground above and this
+# guard: both fold runs of the develop -> main CI (PR #138, 2026-12-08
+# 15:58, jobs 147590507238 / 147591636661) failed at exactly this re-tap —
+# the step-023 debug hierarchy held a fresh "Pixel Launcher isn't
+# responding" dialog over the launcher home ('Phone', 'Messages', ...,
+# 'LandPoint' as an icon), so the dial entry was gone AND the re-tap found
+# no element: the app was buried again, not merely slow. Recover inside the
+# branch the same way the steps above do — dismiss when present,
+# re-activate the live task — then re-tap guarded, so a dial that is merely
+# still opening skips the tap instead of the branch dying on it.
 - runFlow:
     when:
       notVisible: '^(Type coordinates|Ketik koordinat)$'
     commands:
-      - tapOn: '^(Add parcel|Tambah bidang)$'
+      - runFlow:
+          when:
+            visible: '^Wait$'
+          commands:
+            - tapOn: '^Wait$'
+      - launchApp:
+          stopApp: false
+      - runFlow:
+          when:
+            visible: '^(Add parcel|Tambah bidang)$'
+          commands:
+            - tapOn: '^(Add parcel|Tambah bidang)$'
 - extendedWaitUntil:
     visible: '^(Type coordinates|Ketik koordinat)$'
     timeout: 10000
@@ -275,6 +296,23 @@ tags:
       - tapOn: '^Wait$'
 - launchApp:
     stopApp: false
+# The row tap below is unguarded, so a second wave here — landing after the
+# re-foreground above, the exact shape the PR #138 fold runs (2026-12-08
+# 15:58) died to one guard earlier in this flow — would fail it with
+# "Element not found". Dismiss + re-activate once more first, but only when
+# the row is still not on screen: the conditional costs nothing in the calm
+# case and repeats the proven recovery in the stormy one.
+- runFlow:
+    when:
+      notVisible: 'Kebun Percobaan'
+    commands:
+      - runFlow:
+          when:
+            visible: '^Wait$'
+          commands:
+            - tapOn: '^Wait$'
+      - launchApp:
+          stopApp: false
 - tapOn: 'Kebun Percobaan'
 - extendedWaitUntil:
     visible: 'Kebun Percobaan'

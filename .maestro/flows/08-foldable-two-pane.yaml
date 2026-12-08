@@ -63,8 +63,16 @@ tags:
 # to the foreground first (the ANR storm can leave the launcher up), then
 # dismiss whatever dialog the re-foregrounding raises, and re-skip if the
 # re-foregrounding resurrected the introduction — every step conditional, so
-# a run where none of this happened is unchanged.
-- launchApp
+# a run where none of this happened is unchanged. The re-foregrounding is
+# stopApp: false — a foreground-only re-activation of the live task —
+# because a bare launchApp STOPS the app during launch by default (run
+# 48035893481's maestro.log 10:09:51: "Launching app
+# com.landpoint.app.debug" / "Stopping com.landpoint.app.debug app during
+# launch", and the logcat's ActivityManager force-stop from the Maestro
+# driver pid 7206), which would cold-restart the app here for no benefit
+# and re-open a cold-launch ANR window.
+- launchApp:
+    stopApp: false
 - runFlow:
     when:
       visible: '^Wait$'
@@ -93,16 +101,22 @@ tags:
 # run 48028184011) proved the dismiss alone is not enough — the dialog
 # belongs to the LAUNCHER process, and with the dialog up the launcher home
 # was the top window, so after the dismissal the app was still in the
-# background with its views absent from the hierarchy. launchApp on a live
-# process is a re-activation (am start of the launch intent), not a cold
-# restart: it brings the existing task to the foreground without clearing
-# state — the same reason the flow's own top uses it mid-flow.
+# background with its views absent from the hierarchy. launchApp with
+# stopApp: false re-activates the live task — foreground only, the process
+# not stopped, no state cleared — because a BARE launchApp is not that: by
+# default it STOPS the app during launch (run 48035893481's maestro.log
+# 10:09:51: "Launching app com.landpoint.app.debug" / "Stopping
+# com.landpoint.app.debug app during launch", with the logcat's
+# ActivityManager force-stop from the Maestro driver pid 7206), a
+# cold-restart that throws away in-flight state and re-opens an
+# ANR-exposure window of its own.
 - runFlow:
     when:
       visible: '^Wait$'
     commands:
       - tapOn: '^Wait$'
-- launchApp
+- launchApp:
+    stopApp: false
 - extendedWaitUntil:
     visible: '^(No land saved yet|Belum ada tanah tersimpan)$'
     timeout: 15000
@@ -140,16 +154,27 @@ tags:
 # fell back to the launcher home with another ANR dialog and no LandPoint
 # content, so the re-tap fallback found no element: the app was in the
 # background and its views were not in the hierarchy at all. launchApp
-# right after the dismiss re-activates the live process — am start of the
-# launch intent, the existing task to the foreground, no state cleared —
-# and re-shows the activity even after the GPU translator destroyed the
-# window. The flow's own top already uses it mid-flow the same way.
+# right after the dismiss must be stopApp: false — a foreground-only
+# re-activation of the live task, the process not stopped, no state
+# cleared, so the open Add dial and every other in-flight screen survives
+# it — because a BARE launchApp is the opposite: by default it STOPS the
+# app during launch (run 48035893481's maestro.log 10:09:51: "Launching
+# app com.landpoint.app.debug" / "Stopping com.landpoint.app.debug app
+# during launch", with the logcat's ActivityManager force-stop from the
+# Maestro driver pid 7206). That force-kill destroyed the open Add-dial
+# state in that run — the relaunched app came back at the list screen, the
+# notVisible fallback re-tapped "Add parcel" (which completed), but the
+# assert on the open dial then failed because yet another ANR wave had
+# landed during the cold-launch window. The stopApp: false re-activation
+# re-shows the activity even after the GPU translator destroyed the
+# window, without any of that.
 - runFlow:
     when:
       visible: '^Wait$'
     commands:
       - tapOn: '^Wait$'
-- launchApp
+- launchApp:
+    stopApp: false
 - runFlow:
     when:
       notVisible: '^(Type coordinates|Ketik koordinat)$'
@@ -235,14 +260,21 @@ tags:
 # the background: the dialog belongs to the launcher process and the
 # launcher home was the top window while it was up, so the record just
 # saved here is only in the hierarchy again once launchApp re-activates
-# the live task (no state cleared, the same mid-flow re-activation the
-# flow's own top already does).
+# the live task — and that re-activation must be stopApp: false,
+# foreground-only, the process not stopped, no state cleared, because a
+# BARE launchApp stops the app during launch by default (run
+# 48035893481's maestro.log 10:09:51: "Launching app
+# com.landpoint.app.debug" / "Stopping com.landpoint.app.debug app during
+# launch", with the logcat's ActivityManager force-stop from the Maestro
+# driver pid 7206): that cold-restart is exactly what would throw away the
+# record state this assert reads.
 - runFlow:
     when:
       visible: '^Wait$'
     commands:
       - tapOn: '^Wait$'
-- launchApp
+- launchApp:
+    stopApp: false
 - tapOn: 'Kebun Percobaan'
 - extendedWaitUntil:
     visible: 'Kebun Percobaan'

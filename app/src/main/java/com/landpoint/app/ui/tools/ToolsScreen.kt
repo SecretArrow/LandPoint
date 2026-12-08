@@ -13,10 +13,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Assessment
-import androidx.compose.material.icons.outlined.Backup
-import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.HelpOutline
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.SettingsBackupRestore
@@ -55,16 +52,10 @@ private data class ToolCard(val icon: ImageVector, val titleRes: Int, val summar
 /** Where a Tools card leads, resolved by the nav host (see [ToolsScreen]). */
 private enum class ToolDestination {
     /** The export desk in `ui/reports` — every way records leave the phone. */
-    EXPORT,
-
-    /** The backup section of Settings. */
-    BACKUP,
-
-    /** The restore section of Settings. */
-    RESTORE,
-
-    /** The reports screen itself — the summary and the per-parcel PDF. */
     REPORTS,
+
+    /** The backup and restore sections of Settings. */
+    SETTINGS,
 
     /** Downloaded map areas. */
     OFFLINE,
@@ -72,15 +63,16 @@ private enum class ToolDestination {
     /** The bundled help centre. */
     HELP,
 
-    /** Version, privacy, licences. */
-    ABOUT,
-
     /** The owners list, a former tab now living beside the parcels. */
     OWNERS
 }
 
-// The grid in the order the plan names it: Export / Backup / Restore / Reports
-// / Offline maps / Help / About (docs/IMPLEMENTATION_PLAN.md Phase 5, item 2).
+// One card per destination (ADR-013): no two cards in this grid open the same
+// screen, so the grid stays a table of contents rather than becoming a second,
+// competing menu. Reports and export are one screen — the export desk — so they
+// share one card; backup and restore are sections of Settings, so they share
+// the Settings card and its summary names both; About lives at the foot of
+// Settings and needs no card of its own.
 //
 // Compass is deliberately absent. The app's compass is not a standalone
 // instrument: it points from where the user stands to one saved parcel's pin
@@ -94,13 +86,10 @@ private enum class ToolDestination {
 // settings, so it keeps the list one named tap away (the Parcels header's
 // owners stat opens the same screen for the opposite walking direction).
 private val toolCards = listOf(
-    ToolCard(Icons.Outlined.FileUpload, R.string.tools_export_title, R.string.tools_export_summary, ToolDestination.EXPORT),
-    ToolCard(Icons.Outlined.Backup, R.string.tools_backup_title, R.string.tools_backup_summary, ToolDestination.BACKUP),
-    ToolCard(Icons.Outlined.SettingsBackupRestore, R.string.tools_restore_title, R.string.tools_restore_summary, ToolDestination.RESTORE),
-    ToolCard(Icons.Outlined.Assessment, R.string.nav_reports, R.string.tools_reports_summary, ToolDestination.REPORTS),
+    ToolCard(Icons.Outlined.Assessment, R.string.tools_reports_title, R.string.tools_reports_summary, ToolDestination.REPORTS),
+    ToolCard(Icons.Outlined.SettingsBackupRestore, R.string.tools_backup_title, R.string.tools_backup_summary, ToolDestination.SETTINGS),
     ToolCard(Icons.Outlined.Map, R.string.tools_offline_title, R.string.tools_offline_summary, ToolDestination.OFFLINE),
     ToolCard(Icons.Outlined.HelpOutline, R.string.tools_help_title, R.string.settings_help_center_hint, ToolDestination.HELP),
-    ToolCard(Icons.Outlined.Info, R.string.tools_about_title, R.string.tools_about_summary, ToolDestination.ABOUT),
     ToolCard(Icons.Outlined.People, R.string.nav_owners, R.string.tools_owners_summary, ToolDestination.OWNERS)
 )
 
@@ -110,10 +99,10 @@ private val toolCards = listOf(
  * behaviour of its own, it is a table of contents for the actions that used to
  * be scattered across Home, the Reports tab and Settings.
  *
- * Backup, Restore and About all land on Settings because that is where those
- * sections live; there is no nav argument to jump a reader to a section, so
- * the summaries say which one they are opening rather than pretending the
- * cards are screens of their own.
+ * ADR-013 keeps the grid honest: one card per destination, so no two cards
+ * ever open the same screen and the grid cannot drift into a second, competing
+ * menu. Where a card used to pretend a section was a screen of its own, the
+ * merged card's summary now names everything it opens.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -142,8 +131,8 @@ fun ToolsScreen(
             items(toolCards, key = { it.titleRes }) { card ->
                 ToolCardCell(card = card, onOpen = {
                     when (card.destination) {
-                        ToolDestination.EXPORT, ToolDestination.REPORTS -> onOpenReports()
-                        ToolDestination.BACKUP, ToolDestination.RESTORE, ToolDestination.ABOUT -> onOpenSettings()
+                        ToolDestination.REPORTS -> onOpenReports()
+                        ToolDestination.SETTINGS -> onOpenSettings()
                         ToolDestination.OFFLINE -> onOpenOfflineMaps()
                         ToolDestination.HELP -> onOpenHelp()
                         ToolDestination.OWNERS -> onOpenOwners()

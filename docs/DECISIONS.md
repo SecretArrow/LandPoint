@@ -384,6 +384,35 @@ Replace `AppContainer` with a Hilt graph, compiled through KSP — never kapt, w
 
 ---
 
+## ADR-013 — One export surface: the Reports desk owns every format; the Tools grid keeps one card per destination
+
+**Status:** Accepted
+**Date:** 2026-12-08
+
+### Context
+
+The same export actions existed in two places. Settings' backup section ("Backup and export") hosted its own CSV / PDF / GPX / KML / KMZ buttons beside the Reports screen's format row — the same managers called through two independent launchers and busy states, sharing labels but free to drift. Reports also carried a JSON backup button (a second copy of Settings') and a stats summary card that repeated the Parcels header's numbers. The Tools grid, meanwhile, held eight cards over five destinations: Export and Reports both opened the reports desk, and Backup, Restore and About all opened Settings top-level — a table of contents listing the same page three times.
+
+### Decision
+
+- The Reports screen is the one export surface (its own docstring already claimed the title): CSV, GPX, KML, KMZ, the per-parcel PDF, and now the all-parcels PDF moved over from Settings. JSON backup is a backup, not an export, so it lives only in Settings beside restore.
+- Settings' backup section keeps whole-data backups (archive + JSON) and one pointer row to the export desk; its format buttons, launchers and the `exportCsv` / `exportGpx` / `exportKml` / `exportKmz` / `exportPdfReport` view-model paths are deleted, not commented out.
+- Reports' stats card is deleted: the Parcels header owns the numbers. `ReportsUiState` shrinks to what the desk needs (parcel count, area unit, DMS flag, busy).
+- The Tools grid keeps one card per destination (five cards): Reports and export, Backup and restore, Offline maps, Help, Owners. No two cards open the same screen.
+
+### Consequences
+
+- **Positive.** One busy state, one launcher set, one screen to extend when the next format arrives; the Tools grid reads as an index without cross-checking.
+- **Positive.** Wherever the user starts — Settings or Reports — the same actions live in the same place, so no second set of buttons can fall out of step.
+- **Negative.** The all-parcels PDF moved screens; a reader who knew it in Settings now follows the pointer row. Acceptable: the row names the formats it leads to.
+- **Note.** Flow 04 scrolls to the renamed section header; no other Maestro flow touched the removed buttons.
+
+### References
+
+`app/src/main/java/com/landpoint/app/ui/reports/ReportsScreen.kt`, `app/src/main/java/com/landpoint/app/ui/settings/SettingsScreen.kt`, `app/src/main/java/com/landpoint/app/ui/tools/ToolsScreen.kt`, `docs/DECISIONS.md` ADR-002 (the four-tab structure the grid serves).
+
+---
+
 ## How to add a new ADR
 
 1. Copy the format above: **Status / Date / Context / Decision / Consequences / References**.

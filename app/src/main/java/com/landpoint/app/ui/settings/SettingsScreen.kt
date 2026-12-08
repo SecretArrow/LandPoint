@@ -90,6 +90,8 @@ fun SettingsScreen(
     onOpenRecentlyDeleted: () -> Unit,
     /** Opens the bundled help centre; its pages ship in the APK, no network. */
     onOpenHelp: () -> Unit,
+    /** Opens the export desk (ADR-013): every format leaves from one screen. */
+    onOpenReports: () -> Unit,
     // Debug builds only (see DebugRoutes): null in a release build, so no row
     // is drawn even if a release caller wired something up by mistake.
     onOpenGallery: (() -> Unit)? = null,
@@ -123,26 +125,6 @@ fun SettingsScreen(
     val restoreArchive = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let(viewModel::restoreArchive) }
-
-    val exportCsv = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("text/csv")
-    ) { uri -> uri?.let(viewModel::exportCsv) }
-
-    val exportPdf = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/pdf")
-    ) { uri -> uri?.let(viewModel::exportPdfReport) }
-
-    val exportGpx = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/gpx+xml")
-    ) { uri -> uri?.let(viewModel::exportGpx) }
-
-    val exportKml = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/vnd.google-earth.kml+xml")
-    ) { uri -> uri?.let(viewModel::exportKml) }
-
-    val exportKmz = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/vnd.google-earth.kmz")
-    ) { uri -> uri?.let(viewModel::exportKmz) }
 
     val importJson = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -365,36 +347,15 @@ fun SettingsScreen(
                 ) {
                     exportJson.launch("landpoint-backup.json")
                 }
-                ActionRow(
-                    stringResource(R.string.settings_export_csv),
-                    enabled = !state.isBusy
-                ) {
-                    exportCsv.launch("landpoint-locations.csv")
-                }
-                ActionRow(
-                    stringResource(R.string.settings_export_pdf),
-                    enabled = !state.isBusy
-                ) {
-                    exportPdf.launch("landpoint-report.pdf")
-                }
-                ActionRow(
-                    stringResource(R.string.settings_export_gpx),
-                    enabled = !state.isBusy
-                ) {
-                    exportGpx.launch("landpoint-locations.gpx")
-                }
-                ActionRow(
-                    stringResource(R.string.settings_export_kml),
-                    enabled = !state.isBusy
-                ) {
-                    exportKml.launch("landpoint-locations.kml")
-                }
-                ActionRow(
-                    stringResource(R.string.settings_export_kmz),
-                    enabled = !state.isBusy
-                ) {
-                    exportKmz.launch("landpoint-locations.kmz")
-                }
+                // ADR-013: the CSV / GPX / KML / KMZ / PDF buttons moved to the
+                // export desk in ui/reports — one surface for every format, not
+                // a second set here that can drift out of step with it.
+                NavigationRow(
+                    label = stringResource(R.string.settings_open_reports),
+                    hint = stringResource(R.string.settings_open_reports_hint),
+                    count = 0,
+                    onClick = onOpenReports
+                )
             }
 
             SettingsSection(stringResource(R.string.settings_section_restore)) {

@@ -39,20 +39,16 @@
     <string name="dial_type_coordinates">Type coordinates</string>
     <string name="dial_tap_map">Tap map</string>
 
-    <!-- Tools tab card grid (docs/IMPLEMENTATION_PLAN.md Phase 5, item 2).
+    <!-- Tools tab card grid (docs/IMPLEMENTATION_PLAN.md Phase 5, item 2;
+         ADR-013: one card per destination — no two cards open the same screen).
          One-line summaries on purpose: the card is a door, not a dashboard. -->
-    <string name="tools_export_title">Export</string>
-    <string name="tools_export_summary">CSV, GPX, KML, KMZ — and a PDF per parcel</string>
-    <string name="tools_backup_title">Backup</string>
-    <string name="tools_backup_summary">One file with every record and photo, passcode-locked if you like</string>
-    <string name="tools_restore_title">Restore</string>
-    <string name="tools_restore_summary">Bring records back from a backup archive or JSON</string>
-    <string name="tools_reports_summary">What this phone holds, and one tidy page per parcel</string>
+    <string name="tools_reports_title">Reports and export</string>
+    <string name="tools_reports_summary">A tidy PDF per parcel, plus CSV / GPX / KML / KMZ of everything</string>
+    <string name="tools_backup_title">Backup and restore</string>
+    <string name="tools_backup_summary">One passcode-locked file with everything; restore from an archive or JSON</string>
     <string name="tools_offline_title">Offline maps</string>
     <string name="tools_offline_summary">Areas you downloaded keep drawing with no signal</string>
     <string name="tools_help_title">Help</string>
-    <string name="tools_about_title">About</string>
-    <string name="tools_about_summary">Version, privacy and licences</string>
     <string name="tools_owners_summary">Who owns each saved parcel</string>
 
     <!-- Land list -->
@@ -458,7 +454,11 @@
     <string name="settings_section_coordinate_format">Coordinate format</string>
     <string name="settings_section_units">Distance units</string>
     <string name="settings_section_data">Data</string>
-    <string name="settings_section_backup">Backup and export</string>
+    <string name="settings_section_backup">Backup</string>
+    <!-- ADR-013: the export formats live on the Reports desk; this section
+         links there instead of hosting its own copies of the same buttons. -->
+    <string name="settings_open_reports">Export CSV, GPX, KML, KMZ or PDF</string>
+    <string name="settings_open_reports_hint">Every export lives in one place — the Reports screen</string>
     <string name="settings_section_restore">Restore and import</string>
     <string name="settings_section_about">About</string>
 
@@ -895,8 +895,8 @@
     <string name="history_card_title">History</string>
 
     <!-- Reports -->
-    <string name="reports_summary_title">What this phone holds</string>
     <string name="reports_section_export">Export</string>
+    <string name="reports_export_pdf_all">PDF report of all parcels</string>
     <string name="reports_export_pdf_one">PDF report of one parcel</string>
     <string name="reports_export_pdf_one_hint">Map, corners, area, owner and photos — one parcel, one tidy page</string>
     <string name="reports_pick_land">Which parcel?</string>

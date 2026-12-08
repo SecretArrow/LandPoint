@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -41,22 +40,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.landpoint.app.R
 import com.landpoint.app.data.model.Land
-import com.landpoint.app.util.AreaFormat
 
 /**
  * The export desk: every way this app's records can leave the phone, on one
  * screen, each through the system file picker so the destination is always the
  * user's own choice. Nothing here uploads anywhere.
  *
- * A former tab (ADR-002), now opened from the Tools grid's Export and Reports
- * cards — so [onBack] draws the up arrow when a way back exists, mirroring the
- * SettingsScreen convention.
+ * A former tab (ADR-002), now opened from the Tools grid's Reports card, the
+ * Parcels header, and Settings' backup pointer (ADR-013) — so [onBack] draws
+ * the up arrow when a way back exists, mirroring the SettingsScreen convention.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -85,9 +82,11 @@ fun ReportsScreen(onOpenSettings: () -> Unit, onBack: (() -> Unit)? = null) {
     val csvLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/csv")
     ) { uri -> uri?.let(viewModel::exportCsv) }
-    val jsonLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json")
-    ) { uri -> uri?.let(viewModel::exportJson) }
+    // ADR-013: the whole-book PDF is offered here, on the desk, beside the
+    // other formats — Settings no longer keeps its own copy of the button.
+    val pdfAllLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri -> uri?.let(viewModel::exportAllPdf) }
     val gpxLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/gpx+xml")
     ) { uri -> uri?.let(viewModel::exportGpx) }
@@ -123,54 +122,9 @@ fun ReportsScreen(onOpenSettings: () -> Unit, onBack: (() -> Unit)? = null) {
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            item {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            stringResource(R.string.reports_summary_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        SummaryLine(
-                            stringResource(R.string.home_stat_parcels),
-                            state.parcelCount.toString()
-                        )
-                        SummaryLine(
-                            stringResource(R.string.home_stat_owners),
-                            state.ownerCount.toString()
-                        )
-                        SummaryLine(
-                            stringResource(R.string.home_stat_total_area),
-                            stringResource(
-                                state.areaUnit.valueRes,
-                                AreaFormat.value(state.totalAreaSqm, state.areaUnit)
-                            )
-                        )
-                        if (state.disputedCount > 0) {
-                            SummaryLine(
-                                stringResource(R.string.home_stat_disputed),
-                                state.disputedCount.toString()
-                            )
-                        }
-                        if (state.soldCount > 0) {
-                            SummaryLine(
-                                stringResource(R.string.land_status_sold),
-                                state.soldCount.toString()
-                            )
-                        }
-                        if (state.transferredCount > 0) {
-                            SummaryLine(
-                                stringResource(R.string.land_status_transferred),
-                                state.transferredCount.toString()
-                            )
-                        }
-                    }
-                }
-            }
-
+            // The stats card used to open this screen; ADR-013 removed it. The
+            // Parcels tab header owns the numbers, and a desk that exists to
+            // send records out need not re-count them on every visit.
             item { SectionTitle(stringResource(R.string.reports_section_export)) }
 
             item {
@@ -222,10 +176,6 @@ fun ReportsScreen(onOpenSettings: () -> Unit, onBack: (() -> Unit)? = null) {
                         enabled = !state.isBusy && state.parcelCount > 0
                     ) { Text(stringResource(R.string.settings_export_csv)) }
                     OutlinedButton(
-                        onClick = { jsonLauncher.launch("landpoint-backup.json") },
-                        enabled = !state.isBusy && state.parcelCount > 0
-                    ) { Text(stringResource(R.string.settings_backup_json)) }
-                    OutlinedButton(
                         onClick = { gpxLauncher.launch("landpoint-locations.gpx") },
                         enabled = !state.isBusy && state.parcelCount > 0
                     ) { Text(stringResource(R.string.settings_export_gpx)) }
@@ -237,6 +187,10 @@ fun ReportsScreen(onOpenSettings: () -> Unit, onBack: (() -> Unit)? = null) {
                         onClick = { kmzLauncher.launch("landpoint-locations.kmz") },
                         enabled = !state.isBusy && state.parcelCount > 0
                     ) { Text(stringResource(R.string.settings_export_kmz)) }
+                    OutlinedButton(
+                        onClick = { pdfAllLauncher.launch("landpoint-report.pdf") },
+                        enabled = !state.isBusy && state.parcelCount > 0
+                    ) { Text(stringResource(R.string.reports_export_pdf_all)) }
                 }
             }
 
@@ -286,18 +240,6 @@ fun ReportsScreen(onOpenSettings: () -> Unit, onBack: (() -> Unit)? = null) {
                 }
             }
         )
-    }
-}
-
-@Composable
-private fun SummaryLine(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, fontWeight = FontWeight.Medium)
     }
 }
 

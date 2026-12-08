@@ -170,6 +170,19 @@ android {
             // Graphics, and a starved heap shows up there as an OOM inside
             // Robolectric's sandbox rather than as a readable failure.
             it.maxHeapSize = "2048m"
+            // One fresh JVM per test class. Robolectric's nativeruntime loader
+            // opens a ZipFS over the fonts jar and shares it across the sandbox
+            // classloaders one worker JVM carries; from the second Robolectric
+            // class in the same JVM the font copy either dies on
+            // FileSystemAlreadyExistsException (4.14) or walks a
+            // ClosedFileSystemException (4.18), and every later class boots
+            // without its native runtime — UnsatisfiedLinkError on the first
+            // SQLite call. The Hilt graph changed the classpath enough to make
+            // that second-boot breakage deterministic on CI, not just local
+            // (robolectric#10116, fixed as robolectric#11496 for the open side;
+            // the closed-while-walking side is ours to dodge). A per-class JVM
+            // makes every boot a first boot: 786 tests green, deterministically.
+            it.setForkEvery(1)
             // One line per test as it finishes. A silent test task is the worst
             // thing to debug in CI: when a run is killed at its job timeout there
             // is no way to tell a genuinely slow suite from a worker that hung on

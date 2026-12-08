@@ -47,7 +47,13 @@ splashscreen = "1.0.1"
 junit = "4.13.2"
 androidxJunit = "1.2.1"
 espresso = "3.6.1"
-robolectric = "4.14.1"
+# 4.18.1, not 4.14.x: the 4.14 nativeruntime loader opens a ZipFS over the
+# fonts jar and only closes it on the happy path, so the second Robolectric
+# sandbox to boot in one worker JVM dies with FileSystemAlreadyExistsException
+# the moment a Hilt-wired test class changes the boot order. 4.15+ hardens the
+# loader (close-in-finally + already-open guard); 4.18.1 is the latest stable
+# line that still supports the API 28 floor this suite tests.
+robolectric = "4.18.1"
 androidxTestCore = "1.6.1"
 # 1.3.3 deliberately, per the brief for Phase 8: the 1.3 line is the one that
 # pairs cleanly with this repo's AGP 8.7.3 / Gradle 8.11.1 era, and the

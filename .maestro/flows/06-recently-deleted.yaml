@@ -190,6 +190,16 @@ tags:
 # for the empty state to be seen.
 - waitForAnimationToEnd:
     timeout: 10000
+# The Dec-4 phone run flaked on this exact assert: the same background-ANR
+# storm class (a system "isn't responding" dialog raised over whatever was
+# on screen — the Pixel Launcher ANRs while the app holds the foreground)
+# swallowed this empty-state window, and the assert passed untouched on the
+# rerun. Dismiss it when present before asserting.
+- runFlow:
+    when:
+      visible: '^Wait$'
+    commands:
+      - tapOn: '^Wait$'
 - extendedWaitUntil:
     visible: '^(Nothing here|Tidak ada apa-apa)$'
     timeout: 20000

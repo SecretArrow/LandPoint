@@ -82,6 +82,27 @@ tags:
 # single-pane window the placeholder cannot exist — there is no second pane to
 # hold it — so its visibility is what separates the two-pane layout from the
 # phone one.
+# A mid-flow ANR wave on the fold AVD ate this exact assertion window on
+# 2026-12-08 (run 47331419270, step-012): a third "Pixel Launcher isn't
+# responding" dialog — beyond the two the opening passes had already
+# dismissed — landed right before this wait, the empty-state assert spent
+# its whole 15s window under the modal, and the debug hierarchy held the
+# launcher home screen with LandPoint not in the foreground at all. Dismiss
+# it when present before asserting, then re-foreground the app
+# unconditionally: the 2026-12-08 09:25 run (PR #134, job e2e pixel-fold,
+# run 48028184011) proved the dismiss alone is not enough — the dialog
+# belongs to the LAUNCHER process, and with the dialog up the launcher home
+# was the top window, so after the dismissal the app was still in the
+# background with its views absent from the hierarchy. launchApp on a live
+# process is a re-activation (am start of the launch intent), not a cold
+# restart: it brings the existing task to the foreground without clearing
+# state — the same reason the flow's own top uses it mid-flow.
+- runFlow:
+    when:
+      visible: '^Wait$'
+    commands:
+      - tapOn: '^Wait$'
+- launchApp
 - extendedWaitUntil:
     visible: '^(No land saved yet|Belum ada tanah tersimpan)$'
     timeout: 15000
@@ -107,11 +128,28 @@ tags:
 # this tap. Dismiss it when present, then re-tap the dial if the entry still
 # has not appeared: a swallowed tap leaves the dial closed, an open dial makes
 # the second tap a no-op it can absorb.
+# anr_show_background 0 does NOT silence this dialog: the launcher's
+# home-screen window sits BEHIND the app, so the launcher counts as a
+# VISIBLE process and its ANR still surfaces — only invisible-background
+# ANRs are silenced by that flag. And the 2026-12-08 09:25 run (PR #134,
+# job e2e pixel-fold, run 48028184011) proved the dismissal itself can be
+# the trap: the dismiss succeeded, but the emulator's SwiftShader GPU
+# translator then crashed ("Failed to find ColorBuffer: 319 / Failed to bind
+# to texture: invalid color buffer", SwiftShader under load on the 4 GiB
+# fold AVD) and destroyed the LandPoint window — the step-021 hierarchy
+# fell back to the launcher home with another ANR dialog and no LandPoint
+# content, so the re-tap fallback found no element: the app was in the
+# background and its views were not in the hierarchy at all. launchApp
+# right after the dismiss re-activates the live process — am start of the
+# launch intent, the existing task to the foreground, no state cleared —
+# and re-shows the activity even after the GPU translator destroyed the
+# window. The flow's own top already uses it mid-flow the same way.
 - runFlow:
     when:
       visible: '^Wait$'
     commands:
       - tapOn: '^Wait$'
+- launchApp
 - runFlow:
     when:
       notVisible: '^(Type coordinates|Ketik koordinat)$'
@@ -188,6 +226,23 @@ tags:
 # IN the pane — the list's row tap navigates the pane's own navigation host —
 # so the placeholder is replaced by the record while the list keeps its place
 # beside it.
+# The same mid-flow ANR wave class: a "Pixel Launcher isn't responding"
+# dialog raised right before this tap would eat it and leave the launcher
+# under the row assert that follows, exactly as the 2026-12-08 wave ate the
+# empty-state wait above (step-012 of this flow). Dismiss it when present,
+# then re-foreground the app before tapping — the 2026-12-08 09:25 run
+# (PR #134, run 48028184011) showed the dismiss alone leaves the app in
+# the background: the dialog belongs to the launcher process and the
+# launcher home was the top window while it was up, so the record just
+# saved here is only in the hierarchy again once launchApp re-activates
+# the live task (no state cleared, the same mid-flow re-activation the
+# flow's own top already does).
+- runFlow:
+    when:
+      visible: '^Wait$'
+    commands:
+      - tapOn: '^Wait$'
+- launchApp
 - tapOn: 'Kebun Percobaan'
 - extendedWaitUntil:
     visible: 'Kebun Percobaan'

@@ -200,8 +200,17 @@ tags:
       visible: '^Wait$'
     commands:
       - tapOn: '^Wait$'
+# What this flow owes is that the restored parcel left the bin — not that
+# the bin as a whole is empty. An earlier flow's delete can legitimately
+# still sit there: 04 deletes the seeded parcel and its archive restore
+# brings the record back without clearing the bin, so on any run where 04
+# got that far the bin holds it forever after. The hard assert on the empty
+# state only ever passed on runs where 04 had died earlier, which made this
+# flow's verdict depend on another flow's failure point. Assert the restored
+# parcel is gone from the bin instead; the reappears-in-the-list section
+# below already covers the restore end to end.
 - extendedWaitUntil:
-    visible: '^(Nothing here|Tidak ada apa-apa)$'
+    notVisible: '^Kebun Hapus$'
     timeout: 20000
 
 # --- And it is back --------------------------------------------------------

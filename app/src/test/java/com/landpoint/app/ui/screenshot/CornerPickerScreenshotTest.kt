@@ -1,5 +1,7 @@
 package com.landpoint.app.ui.screenshot
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.landpoint.app.data.SettingsRepository
@@ -67,33 +69,36 @@ class CornerPickerScreenshotTest {
                 .setCoachMarkSeen(SettingsRepository.CoachMark.PICKER_SOURCES)
         }
         captureRoboImage("$SCREENSHOT_DIR$fileName") {
-            LandPointTheme {
-                CornerPickerScreen(
-                    state = pickerState(),
-                    currentLocation = GeoPoint(-6.1751, 106.8271, 2.5),
-                    onMessageShown = {},
-                    onHintShown = {},
-                    onPlaceMark = { _, _, _ -> },
-                    onMoveMark = { _, _, _ -> },
-                    onNudgeMark = {},
-                    onMarkStep = {},
-                    onMarkFromFix = {},
-                    onMarkTyped = { _, _, _ -> null },
-                    onMarkFromBearing = { _, _, _ -> null },
-                    onUseMark = {},
-                    onDiscardMark = {},
-                    onLoadNeighbours = {},
-                    onTakeFromNeighbour = { _, _ -> },
-                    onMoveCorner = { _, _, _ -> },
-                    onSelectCorner = {},
-                    onDeleteSelected = {},
-                    onDeleteCorner = {},
-                    onUndoDelete = {},
-                    onUndo = {},
-                    onClear = {},
-                    onDone = {},
-                    onCancel = {}
-                )
+            val owner = screenshotViewModelOwner()
+            CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                LandPointTheme {
+                    CornerPickerScreen(
+                        state = pickerState(),
+                        currentLocation = GeoPoint(-6.1751, 106.8271, 2.5),
+                        onMessageShown = {},
+                        onHintShown = {},
+                        onPlaceMark = { _, _, _ -> },
+                        onMoveMark = { _, _, _ -> },
+                        onNudgeMark = {},
+                        onMarkStep = {},
+                        onMarkFromFix = {},
+                        onMarkTyped = { _, _, _ -> null },
+                        onMarkFromBearing = { _, _, _ -> null },
+                        onUseMark = {},
+                        onDiscardMark = {},
+                        onLoadNeighbours = {},
+                        onTakeFromNeighbour = { _, _ -> },
+                        onMoveCorner = { _, _, _ -> },
+                        onSelectCorner = {},
+                        onDeleteSelected = {},
+                        onDeleteCorner = {},
+                        onUndoDelete = {},
+                        onUndo = {},
+                        onClear = {},
+                        onDone = {},
+                        onCancel = {}
+                    )
+                }
             }
         }
     }

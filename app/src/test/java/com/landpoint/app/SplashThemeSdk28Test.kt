@@ -8,22 +8,21 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
- * The launch hand-over, checked in the resources rather than on a screen.
- *
- * Three separate edits can each break the splash silently, and none of them
- * shows up as a failure anywhere else: the manifest pointing the launcher at the
- * plain app theme (no splash at all on Android 9 to 11), the starting theme
- * losing `postSplashScreenTheme` (the app left wearing the splash theme, green
- * window and all), or the icon reference going stale after an icon redraw.
- *
- * Checked on both the floor and the target, because the library forwards these
- * attributes to framework ones from Android 12 on and the answers have to agree.
+ * The launch hand-over on the API floor (28), checked in the resources rather
+ * than on a screen. Split from the API 35 twin deliberately: with Robolectric
+ * 4.18 one worker JVM carrying both SDK levels boots the second sandbox while
+ * the first still tears down, and the nativeruntime font copy — a ZipFS shared
+ * across sandbox classloaders — loses that race as a
+ * ClosedFileSystemException. One SDK per class, one class per JVM
+ * (`forkEvery(1)`), means every boot is a first boot.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28, 35])
-class SplashThemeTest {
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [28])
+class SplashThemeSdk28Test {
 
     private val context = ApplicationProvider.getApplicationContext<LandPointApp>()
 

@@ -1,5 +1,7 @@
 package com.landpoint.app.ui.screenshot
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.landpoint.app.data.SettingsRepository
@@ -55,13 +57,16 @@ class PreviewScreenshotTest {
             photoCounts = emptyMap()
         )
         captureRoboImage("$SCREENSHOT_DIR$fileName") {
-            LandPointTheme {
-                LandPreviewScreen(
-                    onBackToEdit = {},
-                    onSave = {},
-                    onDiscard = {},
-                    areaUnit = SettingsRepository.AreaUnit.SQM
-                )
+            val owner = screenshotViewModelOwner()
+            CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                LandPointTheme {
+                    LandPreviewScreen(
+                        onBackToEdit = {},
+                        onSave = {},
+                        onDiscard = {},
+                        areaUnit = SettingsRepository.AreaUnit.SQM
+                    )
+                }
             }
         }
         PreviewDraftStore.clear()

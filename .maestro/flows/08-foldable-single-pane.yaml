@@ -42,8 +42,16 @@ tags:
 # phase's opening conditionals ran, leaving the launcher — not the app — under
 # the 15s row assert. Re-foreground the app, dismiss whatever the
 # re-foregrounding raises, and re-skip if the introduction came back; every
-# step conditional, so a clean run is unchanged.
-- launchApp
+# step conditional, so a clean run is unchanged. The re-foregrounding is
+# stopApp: false — a foreground-only re-activation of the live task —
+# because a bare launchApp STOPS the app during launch by default (run
+# 48035893481's maestro.log 10:09:51: "Launching app
+# com.landpoint.app.debug" / "Stopping com.landpoint.app.debug app during
+# launch", and the logcat's ActivityManager force-stop from the Maestro
+# driver pid 7206), which would cold-restart the app here for no benefit
+# and re-open a cold-launch ANR window.
+- launchApp:
+    stopApp: false
 - runFlow:
     when:
       visible: '^Wait$'
@@ -62,6 +70,36 @@ tags:
 # single-pane layout from the two-pane one; the row's presence alongside that
 # absence is what separates "single pane with content" from "two panes with a
 # chosen record", which would also hide the placeholder.
+# A mid-flow ANR wave on the fold AVD ate this exact class of assertion
+# window on 2026-12-08 (run 47331419270): in phase one a third "Pixel
+# Launcher isn't responding" dialog — beyond the two the opening passes had
+# dismissed — landed right before the empty-state assert and swallowed its
+# whole 15s window. This row assert is phase two's own 15s contract window,
+# opened by the same cold-AVD ANR storm the block above re-foregrounds from,
+# so a wave raised after those passes ran would sit over it exactly the same
+# way. Dismiss it when present, then re-foreground the app: the
+# 2026-12-08 09:25 run (PR #134, job e2e pixel-fold, run 48028184011)
+# showed the dismiss alone is not enough — the dialog belongs to the
+# launcher process, and with it up the launcher home was the top window,
+# so after the dismissal the app can still be in the background with its
+# views absent from the hierarchy (phase one's re-tap on "Add parcel" found
+# no element exactly because the hierarchy held the launcher home).
+# launchApp with stopApp: false re-activates the live task — foreground
+# only, the process not stopped, no state cleared, so the record this
+# assert reads survives it — because a BARE launchApp is not that: by
+# default it STOPS the app during launch (run 48035893481's maestro.log
+# 10:09:51: "Launching app com.landpoint.app.debug" / "Stopping
+# com.landpoint.app.debug app during launch", with the logcat's
+# ActivityManager force-stop from the Maestro driver pid 7206), a
+# cold-restart that throws away in-flight state and re-opens an
+# ANR-exposure window of its own.
+- runFlow:
+    when:
+      visible: '^Wait$'
+    commands:
+      - tapOn: '^Wait$'
+- launchApp:
+    stopApp: false
 - extendedWaitUntil:
     visible: 'Kebun Percobaan'
     timeout: 15000

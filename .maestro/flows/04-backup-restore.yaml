@@ -128,6 +128,16 @@ tags:
 # the row is still under the finger before tapping it.
 - waitForAnimationToEnd:
     timeout: 10000
+# The Dec-4 phone run flaked on this exact assert: the same background-ANR
+# storm class (a system "isn't responding" dialog raised over whatever was
+# on screen — the Pixel Launcher ANRs while the app holds the foreground)
+# swallowed this restore-row window, and the assert passed untouched on the
+# rerun. Dismiss it when present before asserting.
+- runFlow:
+    when:
+      visible: '^Wait$'
+    commands:
+      - tapOn: '^Wait$'
 - extendedWaitUntil:
     visible: '^(Restore full backup|Pulihkan cadangan lengkap)$'
     timeout: 10000

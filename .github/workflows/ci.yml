@@ -466,6 +466,25 @@ jobs:
             echo "Pre-granting runtime permissions so no system dialog interrupts a flow"
             adb shell pm grant com.landpoint.app.debug android.permission.ACCESS_FINE_LOCATION
             adb shell pm grant com.landpoint.app.debug android.permission.ACCESS_COARSE_LOCATION
+            # The fold's API-34 AVD is heavy, and under CI load the Pixel
+            # Launcher — a background process while LandPoint holds the
+            # foreground — ANRs repeatedly; every background ANR raises a
+            # modal "Pixel Launcher isn't responding" dialog that eats taps
+            # and swallows assertion windows. The 2026-12-08 fold run failed
+            # exactly there: the failure hierarchy (step-012 of flow 08a)
+            # held the ANR dialog over the launcher home screen with LandPoint
+            # NOT in the foreground, after the flow's two conditional dismiss
+            # passes had handled the first two waves — a third wave arrived
+            # right before the empty-state assert and swallowed its whole 15s
+            # window. `anr_show_background` is the Settings.Secure key
+            # ANR_SHOW_BACKGROUND: while it is nonzero, an ANR in an invisible
+            # or background process brings the dialog up; at 0 the framework
+            # silently kills the ANRing background process instead, so the
+            # dialog never appears. Foreground-app ANRs would still surface,
+            # so the flows' conditional dismiss passes stay as a second line
+            # of defense.
+            echo "Suppressing background ANR dialogs for the whole run"
+            adb shell settings put secure anr_show_background 0
             echo "Seeding a GPS position the editor can capture"
             adb emu geo fix 106.8270 -6.1750
 

@@ -121,6 +121,7 @@ tags:
       text: '^(Restore full backup|Pulihkan cadangan lengkap)$'
     direction: DOWN
     timeout: 20000
+    waitToSettleTimeoutMs: 3000
 # The list is still settling after the two scrolls above, and a tap aimed
 # through a mid-settle hierarchy lands on whichever row drifts under the
 # finger when the fling stops — on this screen that is the duplicate-
@@ -129,6 +130,22 @@ tags:
 # the row is still under the finger before tapping it.
 - waitForAnimationToEnd:
     timeout: 10000
+# A scroll can also complete on a row that the settling fling then carries
+# just past the viewport: the Dec-8 phone run inherited a screen parked on
+# the duplicate-strategy radios with the restore row one row below the fold,
+# no dialog over anything — the assert simply looked at the wrong place.
+# When the row is not under the finger any more, bring it back before
+# asserting instead of failing blind.
+- runFlow:
+    when:
+      notVisible: '^(Restore full backup|Pulihkan cadangan lengkap)$'
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: '^(Restore full backup|Pulihkan cadangan lengkap)$'
+          direction: DOWN
+          timeout: 10000
+          waitToSettleTimeoutMs: 3000
 # The Dec-4 phone run flaked on this exact assert: the same background-ANR
 # storm class (a system "isn't responding" dialog raised over whatever was
 # on screen — the Pixel Launcher ANRs while the app holds the foreground)

@@ -485,6 +485,20 @@ jobs:
             # of defense.
             echo "Suppressing background ANR dialogs for the whole run"
             adb shell settings put secure anr_show_background 0
+            # `anr_show_background` only silences ANRs of background processes.
+            # Once a wave has buried the app, the launcher IS the foreground
+            # process, so its own ANR dialog still surfaces — the 2026-12-09
+            # fold run failed exactly so, twice: both failure hierarchies held
+            # a fresh "Pixel Launcher isn't responding" dialog over the
+            # launcher home AFTER the flows' dismiss/re-foreground guards had
+            # already run. `hide_error_dialogs` is the wider switch the
+            # AppErrors service checks before showing an ANR or crash dialog
+            # at all; with it set, no system error dialog can eat a tap or
+            # swallow an assertion window, whichever process ANRed. The
+            # flows' conditional dismiss passes stay as a second line of
+            # defense for an emulator where the setting does not land.
+            echo "Hiding system error dialogs for the whole run"
+            adb shell settings put global hide_error_dialogs 1
             echo "Seeding a GPS position the editor can capture"
             adb emu geo fix 106.8270 -6.1750
 

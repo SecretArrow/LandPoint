@@ -2,14 +2,13 @@ package com.landpoint.app.ui.map
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.landpoint.app.data.LandRepository
 import com.landpoint.app.data.model.Land
 import com.landpoint.app.location.LocationTracker
 import com.landpoint.app.location.TrackingState
-import com.landpoint.app.ui.container
 import com.landpoint.app.util.GeoPoint
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -44,7 +43,8 @@ data class MapUiState(
     val isLoading: Boolean = true
 )
 
-class MapViewModel(repository: LandRepository, tracker: LocationTracker) : ViewModel() {
+@HiltViewModel
+class MapViewModel @Inject constructor(repository: LandRepository, tracker: LocationTracker) : ViewModel() {
 
     /**
      * Live tracking while the map is on screen, and nothing while it is not.
@@ -88,13 +88,4 @@ class MapViewModel(repository: LandRepository, tracker: LocationTracker) : ViewM
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = MapUiState()
     )
-
-    companion object {
-        val Factory = viewModelFactory {
-            initializer {
-                val c = container()
-                MapViewModel(c.repository, c.locationTracker)
-            }
-        }
-    }
 }

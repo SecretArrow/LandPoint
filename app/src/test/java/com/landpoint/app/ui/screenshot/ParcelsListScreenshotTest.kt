@@ -4,10 +4,10 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
-import com.landpoint.app.AppContainer
 import com.landpoint.app.PendingDeletes
 import com.landpoint.app.data.LandRepository
 import com.landpoint.app.data.PhotoStore
+import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.data.db.LandDatabase
 import com.landpoint.app.data.export.ImportExportManager
 import com.landpoint.app.data.export.PdfExporter
@@ -16,9 +16,11 @@ import com.landpoint.app.data.model.GeometryType
 import com.landpoint.app.data.model.Land
 import com.landpoint.app.data.model.LandStatus
 import com.landpoint.app.data.model.toEntity
+import com.landpoint.app.location.LocationProvider
 import com.landpoint.app.ui.lands.LandListScreen
 import com.landpoint.app.ui.lands.LandListViewModel
 import com.landpoint.app.ui.theme.LandPointTheme
+import com.landpoint.app.util.AppStrings
 import com.landpoint.app.util.GeoPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,7 +44,7 @@ import org.robolectric.annotation.GraphicsMode
  * The Parcels tab — the first screen a returning user lands on — captured with
  * real records behind it. This is the capture the first gate cut deferred: the
  * list is backed by a Room/DataStore ViewModel, so instead of composing parts
- * the test builds the app's own container and seeds its real repository.
+ * the test builds the app's own collaborators and seeds its real repository.
  *
  * The seed is six parcels around Bogor and Jakarta in the mixed state a real
  * account drifts into: mostly live with one each disputed and sold, one recorded
@@ -55,13 +57,14 @@ import org.robolectric.annotation.GraphicsMode
  * Both are states the gate should hold as exactly as any other.
  *
  * The repository reads the same in-memory Room database the ViewModel tests
- * build, for one deliberate reason: the container's own database is a process
+ * build, for one deliberate reason: the app's own database is a process
  * -wide singleton, and Robolectric reuses its classloader across the tests of a
  * run — rows seeded by an earlier class would still be in it. An in-memory
  * instance is fresh for every capture, so what the ViewModel shows depends on
- * this test's seed and nothing else; everything around it comes from the real
- * container untouched. Because Room and DataStore emit from background threads,
- * the capture waits for the settled state first (see [awaitSettledState]) —
+ * this test's seed and nothing else; everything around it is the real wiring,
+ * constructed the way the graph constructs it, untouched. Because Room and
+ * DataStore emit from background threads, the capture waits for the settled
+ * state first (see [awaitSettledState]) —
  * composing before the flows had spoken would capture the loading frame, and
  * could land on either side of the seed.
  */
@@ -71,7 +74,6 @@ import org.robolectric.annotation.GraphicsMode
 class ParcelsListScreenshotTest {
 
     private lateinit var context: Context
-    private lateinit var container: AppContainer
     private lateinit var db: LandDatabase
     private lateinit var repository: LandRepository
     private lateinit var viewModel: LandListViewModel
@@ -80,20 +82,20 @@ class ParcelsListScreenshotTest {
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         context = ApplicationProvider.getApplicationContext()
-        container = AppContainer(context)
         db = Room.inMemoryDatabaseBuilder(context, LandDatabase::class.java)
             .allowMainThreadQueries()
             .build()
         repository = LandRepository(db.landDao(), PhotoStore(context))
-        // The same wiring the screen's own factory resolves from the container,
-        // with the repository swapped for the per-test database above.
+        // The same wiring the screen's own ViewModel resolves from the graph, with
+        // the repository and its dependents (import/export, pdf, pending deletes)
+        // pointed at the per-test database above.
         viewModel = LandListViewModel(
             repository = repository,
-            locationProvider = container.locationProvider,
+            locationProvider = LocationProvider(context),
             importExport = ImportExportManager(context, repository),
-            pdfExporter = PdfExporter(context, container.strings),
-            strings = container.strings,
-            settings = container.settings,
+            pdfExporter = PdfExporter(context, AppStrings(context)),
+            strings = AppStrings(context),
+            settings = SettingsRepository(context),
             pendingDeletes = PendingDeletes(repository)
         )
     }

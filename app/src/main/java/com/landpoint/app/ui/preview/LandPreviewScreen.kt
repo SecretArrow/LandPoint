@@ -50,15 +50,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.landpoint.app.R
 import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.data.model.CornerPoint
 import com.landpoint.app.data.model.GeometryCodec
 import com.landpoint.app.ui.components.CoachMarkOverlay
+import com.landpoint.app.ui.components.CoachMarkViewModel
 import com.landpoint.app.ui.components.LandMap
 import com.landpoint.app.ui.components.MapAttribution
 import com.landpoint.app.ui.components.MapControl
 import com.landpoint.app.ui.components.MapCorner
+import com.landpoint.app.ui.components.MapPrefsViewModel
 import com.landpoint.app.ui.components.MapScaleBar
 import com.landpoint.app.ui.components.MapShape
 import com.landpoint.app.ui.components.MapSideControls
@@ -116,11 +119,16 @@ fun LandPreviewScreen(
     onBackToEdit: () -> Unit,
     onSave: () -> Unit,
     onDiscard: () -> Unit,
-    areaUnit: SettingsRepository.AreaUnit = SettingsRepository.AreaUnit.SQM
+    areaUnit: SettingsRepository.AreaUnit = SettingsRepository.AreaUnit.SQM,
+    // The graph builds this in the app; the screenshot gate passes one of its
+    // own, because Roborazzi's capture Activity has no Hilt factory behind it
+    // for the hiltViewModel() default to reach.
+    mapPrefs: MapPrefsViewModel = hiltViewModel(),
+    coachMarkViewModel: CoachMarkViewModel = hiltViewModel()
 ) {
     val draft = remember { PreviewDraftStore.draft }
     val points = remember(draft) { draft.corners.map { it.toGeoPoint() } }
-    val prefs = rememberMapPrefs()
+    val prefs = rememberMapPrefs(mapPrefs)
     val controller = rememberLandMapController()
     val context = LocalContext.current
     // The map's polygon outline draws with the map.overlay.line token rather
@@ -133,7 +141,10 @@ fun LandPreviewScreen(
     // The first-visit explanation of the quick-actions column. It hangs off the
     // top chrome directly beside the column it describes; it never floats over
     // the Save button.
-    val actionsCoach = rememberCoachMark(SettingsRepository.CoachMark.PREVIEW_ACTIONS)
+    val actionsCoach = rememberCoachMark(
+        SettingsRepository.CoachMark.PREVIEW_ACTIONS,
+        viewModel = coachMarkViewModel
+    )
     BackHandler { onBackToEdit() }
 
     val area = if (points.size >= 3) PolygonMath.areaSqm(points) else null

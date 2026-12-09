@@ -3,15 +3,14 @@ package com.landpoint.app.ui.home
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.landpoint.app.AppContainer
 import com.landpoint.app.R
+import com.landpoint.app.data.LandRepository
 import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.data.model.AuditActions
 import com.landpoint.app.data.model.AuditEntry
 import com.landpoint.app.data.model.LandStatus
-import com.landpoint.app.ui.container
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -41,15 +40,14 @@ data class HomeUiState(
  * the four counts the old Home showed and the audit trail, which has no other
  * surface in the app.
  */
-class HomeViewModel(container: AppContainer) : ViewModel() {
-
-    private val repository = container.repository
+@HiltViewModel
+class HomeViewModel @Inject constructor(repository: LandRepository, settings: SettingsRepository) : ViewModel() {
 
     val uiState: StateFlow<HomeUiState> = combine(
         repository.observeLands(),
         repository.observeOwners(),
         repository.observeAudit(limit = 5),
-        container.settings.areaUnit
+        settings.areaUnit
     ) { lands, owners, audit, unit ->
         HomeUiState(
             parcelCount = lands.size,
@@ -71,10 +69,4 @@ class HomeViewModel(container: AppContainer) : ViewModel() {
         detail = detail,
         timestamp = timestamp
     )
-
-    companion object {
-        val FACTORY = viewModelFactory {
-            initializer { HomeViewModel(container()) }
-        }
-    }
 }

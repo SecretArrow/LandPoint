@@ -287,8 +287,9 @@ private fun LandPointGraph(
             }
         }
 
-        // Demoted from a tab by ADR-002; the Tools grid's Export and Reports
-        // cards land here. Pushed, so it gets a way back.
+        // Demoted from a tab by ADR-002; the Tools grid's Reports card, the
+        // Parcels header and Settings' backup pointer land here (ADR-013).
+        // Pushed, so it gets a way back.
         composable(Routes.REPORTS) {
             ReportsScreen(
                 onOpenSettings = { navController.switchTab(Routes.SETTINGS) },
@@ -301,6 +302,7 @@ private fun LandPointGraph(
                 onOpenOfflineMaps = { navController.navigate(Routes.OFFLINE) },
                 onOpenRecentlyDeleted = { navController.navigate(Routes.RECENTLY_DELETED) },
                 onOpenHelp = { navController.navigate(Routes.HELP) },
+                onOpenReports = { navController.navigate(Routes.REPORTS) },
                 // Debug builds only: the gallery entry point rides on the same
                 // gate as the route registration below, so release never gets
                 // either half of the pair.

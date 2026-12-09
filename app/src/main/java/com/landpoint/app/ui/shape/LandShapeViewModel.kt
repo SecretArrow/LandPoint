@@ -2,17 +2,15 @@ package com.landpoint.app.ui.shape
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.landpoint.app.data.LandRepository
 import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.data.model.Land
 import com.landpoint.app.location.LocationProvider
-import com.landpoint.app.ui.container
 import com.landpoint.app.util.GeoPoint
 import com.landpoint.app.util.PolygonMath
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -47,7 +45,8 @@ data class LandShapeUiState(
  * undo behaviour. This screen's job is to answer "is that the right shape?" —
  * and to hand over to the editor when the answer is no.
  */
-class LandShapeViewModel(
+@HiltViewModel
+class LandShapeViewModel @Inject constructor(
     repository: LandRepository,
     private val locationProvider: LocationProvider,
     settings: SettingsRepository,
@@ -93,20 +92,6 @@ class LandShapeViewModel(
                     latitude = fix.latitude,
                     longitude = fix.longitude,
                     accuracyM = fix.accuracy?.toDouble()
-                )
-            }
-        }
-    }
-
-    companion object {
-        val Factory = viewModelFactory {
-            initializer {
-                val c = container()
-                LandShapeViewModel(
-                    c.repository,
-                    c.locationProvider,
-                    c.settings,
-                    createSavedStateHandle()
                 )
             }
         }

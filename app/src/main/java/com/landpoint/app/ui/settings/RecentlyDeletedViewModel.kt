@@ -2,14 +2,13 @@ package com.landpoint.app.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.landpoint.app.R
 import com.landpoint.app.data.LandRepository
 import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.data.model.Land
-import com.landpoint.app.ui.container
 import com.landpoint.app.util.AppStrings
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -41,8 +40,12 @@ data class RecentlyDeletedUiState(
  * window on entry, so what the user sees is up to date even if the daily worker
  * has not had its turn yet.
  */
-class RecentlyDeletedViewModel(private val repository: LandRepository, private val strings: AppStrings, settings: SettingsRepository) :
-    ViewModel() {
+@HiltViewModel
+class RecentlyDeletedViewModel @Inject constructor(
+    private val repository: LandRepository,
+    private val strings: AppStrings,
+    settings: SettingsRepository
+) : ViewModel() {
 
     private val busy = MutableStateFlow(false)
     private val message = MutableStateFlow<String?>(null)
@@ -130,14 +133,5 @@ class RecentlyDeletedViewModel(private val repository: LandRepository, private v
 
     fun consumeMessage() {
         message.value = null
-    }
-
-    companion object {
-        val Factory = viewModelFactory {
-            initializer {
-                val c = container()
-                RecentlyDeletedViewModel(c.repository, c.strings, c.settings)
-            }
-        }
     }
 }

@@ -3,15 +3,13 @@ package com.landpoint.app.ui.owners
 import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.landpoint.app.AppContainer
 import com.landpoint.app.R
+import com.landpoint.app.data.LandRepository
 import com.landpoint.app.data.PhotoStore
 import com.landpoint.app.data.model.Owner
-import com.landpoint.app.ui.container
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -73,10 +71,12 @@ object OwnerValidation {
     }
 }
 
-class OwnerFormViewModel(private val container: AppContainer, savedStateHandle: SavedStateHandle) : ViewModel() {
-
-    private val repository = container.repository
-    private val photoStore: PhotoStore = container.photoStore
+@HiltViewModel
+class OwnerFormViewModel @Inject constructor(
+    private val repository: LandRepository,
+    private val photoStore: PhotoStore,
+    savedStateHandle: SavedStateHandle
+) : ViewModel() {
 
     private val ownerId: String? = savedStateHandle["ownerId"]
 
@@ -174,14 +174,6 @@ class OwnerFormViewModel(private val container: AppContainer, savedStateHandle: 
             }
             _uiState.update { it.copy(isSaving = false) }
             onSaved()
-        }
-    }
-
-    companion object {
-        val FACTORY = viewModelFactory {
-            initializer {
-                OwnerFormViewModel(container(), createSavedStateHandle())
-            }
         }
     }
 }

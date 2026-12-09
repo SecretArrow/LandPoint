@@ -48,8 +48,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.landpoint.app.R
 import com.landpoint.app.map.offline.RegionStatus
 import com.landpoint.app.map.offline.SavedRegion
@@ -112,7 +112,7 @@ private const val FINE_AREA_LIMIT = 10.0
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OfflineMapsScreen(onBack: () -> Unit, viewModel: OfflineMapsViewModel = viewModel(factory = OfflineMapsViewModel.Factory)) {
+fun OfflineMapsScreen(onBack: () -> Unit, viewModel: OfflineMapsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val anchor by viewModel.anchor.collectAsStateWithLifecycle()
     val prefs = rememberMapPrefs()

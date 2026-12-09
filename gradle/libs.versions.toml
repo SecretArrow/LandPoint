@@ -47,7 +47,13 @@ splashscreen = "1.0.1"
 junit = "4.13.2"
 androidxJunit = "1.2.1"
 espresso = "3.6.1"
-robolectric = "4.14.1"
+# 4.18.1, not 4.14.x: the 4.14 nativeruntime loader opens a ZipFS over the
+# fonts jar and only closes it on the happy path, so the second Robolectric
+# sandbox to boot in one worker JVM dies with FileSystemAlreadyExistsException
+# the moment a Hilt-wired test class changes the boot order. 4.15+ hardens the
+# loader (close-in-finally + already-open guard); 4.18.1 is the latest stable
+# line that still supports the API 28 floor this suite tests.
+robolectric = "4.18.1"
 androidxTestCore = "1.6.1"
 # 1.3.3 deliberately, per the brief for Phase 8: the 1.3 line is the one that
 # pairs cleanly with this repo's AGP 8.7.3 / Gradle 8.11.1 era, and the
@@ -76,6 +82,25 @@ roborazzi = "1.32.2"
 # from it. 1.5.x raises its kotlin-stdlib requirement; nothing in the phase
 # asks for anything the 1.4 line does not already carry.
 camerax = "1.4.1"
+# 2.52 deliberately, not the newest: it is the last Hilt line that ships its
+# annotation processor for the KSP version this stack already carries
+# (2.0.21-1.0.28, the same one Room compiles with) and builds cleanly against
+# Kotlin 2.0.21 / AGP 8.7.3. Later lines move toward KSP2's own versioning and
+# newer kotlin-stdlib floors, and the migration (Phase 10, ADR-012) needs
+# nothing from them: the graph it replaces was a dozen lazy properties, so the
+# first Hilt release that compiles against this stack is the one it gets.
+hilt = "2.52"
+# 1.2.0 deliberately, not the newest: it is the androidx.hilt line that pairs
+# with Hilt 2.52 for the one thing this app takes from it — @HiltWorker, so the
+# two WorkManager jobs get their dependencies the same way every ViewModel
+# does. hilt-navigation-compose rounds the set out: inside a NavHost the
+# plain androidx viewModel() resolves against the NavBackStackEntry's
+# SavedStateViewModelFactory, which reflects on (Application, SavedStateHandle)
+# and no-arg constructors only — it never reaches the Activity's Hilt factory,
+# so the graph-built ViewModels crashed the moment the first destination
+# composed (the emulator e2e caught it). hiltViewModel() scopes to the same
+# entry and asks the graph.
+androidxHilt = "1.2.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -118,6 +143,17 @@ androidx-camera-core = { group = "androidx.camera", name = "camera-core", versio
 androidx-camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "camerax" }
 androidx-camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "camerax" }
 androidx-camera-view = { group = "androidx.camera", name = "camera-view", version.ref = "camerax" }
+# Dependency injection (Phase 10, ADR-012). hilt-android is the runtime the
+# generated components run against; hilt-android-compiler is the KSP processor
+# that builds them (never kapt — the app compiles on Kotlin 2.0.21). The
+# androidx pair is only for the workers: hilt-work carries @HiltWorker, and
+# androidx's own compiler is what generates the worker factories the
+# HiltWorkerFactory serves from the Application's Configuration.
+hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
+hilt-android-compiler = { group = "com.google.dagger", name = "hilt-android-compiler", version.ref = "hilt" }
+androidx-hilt-work = { group = "androidx.hilt", name = "hilt-work", version.ref = "androidxHilt" }
+androidx-hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-compose", version.ref = "androidxHilt" }
+androidx-hilt-compiler = { group = "androidx.hilt", name = "hilt-compiler", version.ref = "androidxHilt" }
 androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
 androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
@@ -159,6 +195,7 @@ kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintPlugin" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }

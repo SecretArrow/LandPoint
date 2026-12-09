@@ -4,25 +4,31 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
-import com.landpoint.app.AppContainer
 import com.landpoint.app.PendingDeletes
 import com.landpoint.app.data.LandRepository
 import com.landpoint.app.data.PhotoStore
+import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.data.db.DatabaseCipher
 import com.landpoint.app.data.db.LandDatabase
 import com.landpoint.app.data.export.BackupManager
 import com.landpoint.app.data.export.ImportExportManager
-import com.landpoint.app.data.export.PdfExporter
 import com.landpoint.app.data.model.GeometryCodec
 import com.landpoint.app.data.model.GeometryType
 import com.landpoint.app.data.model.Land
 import com.landpoint.app.data.model.toEntity
+import com.landpoint.app.map.offline.ArchiveStore
+import com.landpoint.app.map.offline.OfflineDownloadCoordinator
+import com.landpoint.app.map.offline.OfflineRegionStore
+import com.landpoint.app.map.offline.OfflineStyleWriter
 import com.landpoint.app.ui.settings.SettingsScreen
 import com.landpoint.app.ui.settings.SettingsViewModel
 import com.landpoint.app.ui.theme.LandPointTheme
+import com.landpoint.app.util.AppStrings
 import com.landpoint.app.util.GeoPoint
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -44,7 +50,7 @@ import org.robolectric.annotation.GraphicsMode
  * screen — captured through the real ViewModel instead of hand-built state,
  * which is the other half of what the first gate cut deferred: Settings reads
  * DataStore, the repository count, the bin count and the offline-map stores all
- * at once, so the screen only settles once the whole container has answered.
+ * at once, so the screen only settles once the whole graph has answered.
  *
  * The seed is a small account — three stored parcels, one already soft-deleted
  * into the recently-deleted bin — so the ViewModel's counts settle on real
@@ -62,12 +68,12 @@ import org.robolectric.annotation.GraphicsMode
  * (see [awaitSettledCounts]).
  *
  * The repository reads the same in-memory Room database the ViewModel tests
- * build, for one deliberate reason: the container's own database is a process
+ * build, for one deliberate reason: the app's own database is a process
  * -wide singleton, and Robolectric reuses its classloader across the tests of a
  * run — rows seeded by an earlier class would still be in it. An in-memory
  * instance is fresh for every capture, so the counts depend on this test's seed
- * and nothing else; everything around it comes from the real container
- * untouched.
+ * and nothing else; everything around it is the real wiring, constructed the
+ * way the graph constructs it, untouched.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -75,7 +81,6 @@ import org.robolectric.annotation.GraphicsMode
 class SettingsScreenshotTest {
 
     private lateinit var context: Context
-    private lateinit var container: AppContainer
     private lateinit var db: LandDatabase
     private lateinit var repository: LandRepository
     private lateinit var viewModel: SettingsViewModel
@@ -84,27 +89,32 @@ class SettingsScreenshotTest {
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         context = ApplicationProvider.getApplicationContext()
-        container = AppContainer(context)
         db = Room.inMemoryDatabaseBuilder(context, LandDatabase::class.java)
             .allowMainThreadQueries()
             .build()
         repository = LandRepository(db.landDao(), PhotoStore(context))
-        // The same wiring the screen's own factory resolves from the container,
-        // with the repository and its dependents (import/export, backup, pdf,
+        // The same wiring the screen's own ViewModel resolves from the graph,
+        // with the repository and its dependents (import/export, backup,
         // pending deletes) pointed at the per-test database above. The storage
-        // flow stays the module singleton because whether the records are
+        // flow stays the process singleton because whether the records are
         // encrypted is a property of the database file, not of the screen.
+        val strings = AppStrings(context)
         val importExport = ImportExportManager(context, repository)
+        val downloads = OfflineDownloadCoordinator(
+            context = context,
+            regions = OfflineRegionStore(context),
+            styles = OfflineStyleWriter(context, context.assets),
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        )
         viewModel = SettingsViewModel(
-            settings = container.settings,
+            settings = SettingsRepository(context),
             repository = repository,
             storage = DatabaseCipher.storage,
             importExport = importExport,
             backupManager = BackupManager(context, repository, PhotoStore(context), importExport),
-            pdfExporter = PdfExporter(context, container.strings),
-            archiveStore = container.archiveStore,
-            downloads = container.offlineDownloads,
-            strings = container.strings,
+            archiveStore = ArchiveStore(context),
+            downloads = downloads,
+            strings = strings,
             pendingDeletes = PendingDeletes(repository),
             appContext = context
         )
@@ -153,6 +163,7 @@ class SettingsScreenshotTest {
                     onOpenOfflineMaps = {},
                     onOpenRecentlyDeleted = {},
                     onOpenHelp = {},
+                    onOpenReports = {},
                     viewModel = viewModel
                 )
             }

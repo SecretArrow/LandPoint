@@ -84,8 +84,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.landpoint.app.R
 import com.landpoint.app.data.SettingsRepository
@@ -116,7 +116,7 @@ fun LandEditScreen(
     onCapture: () -> Unit = {},
     capturePhotoPath: String? = null,
     onCaptureConsumed: () -> Unit = {},
-    viewModel: LandEditViewModel = viewModel(factory = LandEditViewModel.Factory)
+    viewModel: LandEditViewModel = hiltViewModel()
 ) {
     // Raised by the preview screen's Save button: the draft belongs to this
     // editor, so saving happens here once navigation has returned.

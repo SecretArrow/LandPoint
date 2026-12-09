@@ -3,10 +3,7 @@ package com.landpoint.app.ui.detail
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.landpoint.app.PendingDeletes
 import com.landpoint.app.R
 import com.landpoint.app.data.LandRepository
@@ -14,10 +11,11 @@ import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.data.export.PdfExporter
 import com.landpoint.app.data.model.Land
 import com.landpoint.app.location.LocationProvider
-import com.landpoint.app.ui.container
 import com.landpoint.app.util.AppStrings
 import com.landpoint.app.util.GeoPoint
 import com.landpoint.app.util.GeoUtils
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -47,7 +45,8 @@ data class LandDetailUiState(
     val message: String? = null
 )
 
-class LandDetailViewModel(
+@HiltViewModel
+class LandDetailViewModel @Inject constructor(
     private val repository: LandRepository,
     private val locationProvider: LocationProvider,
     private val pdfExporter: PdfExporter,
@@ -169,22 +168,5 @@ class LandDetailViewModel(
 
     fun consumeMessage() {
         message.value = null
-    }
-
-    companion object {
-        val Factory = viewModelFactory {
-            initializer {
-                val c = container()
-                LandDetailViewModel(
-                    c.repository,
-                    c.locationProvider,
-                    c.pdfExporter,
-                    c.strings,
-                    c.pendingDeletes,
-                    c.settings,
-                    createSavedStateHandle()
-                )
-            }
-        }
     }
 }

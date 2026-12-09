@@ -31,8 +31,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.landpoint.app.R
 import com.landpoint.app.ui.components.BasemapSheet
 import com.landpoint.app.ui.components.LandMap
@@ -68,11 +68,7 @@ import kotlin.math.roundToInt
  * here is a way back into it.
  */
 @Composable
-fun LandShapeScreen(
-    onBack: () -> Unit,
-    onEdit: (String) -> Unit,
-    viewModel: LandShapeViewModel = viewModel(factory = LandShapeViewModel.Factory)
-) {
+fun LandShapeScreen(onBack: () -> Unit, onEdit: (String) -> Unit, viewModel: LandShapeViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val prefs = rememberMapPrefs()
     val controller = rememberLandMapController()

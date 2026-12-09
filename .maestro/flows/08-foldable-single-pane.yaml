@@ -100,6 +100,24 @@ tags:
       - tapOn: '^Wait$'
 - launchApp:
     stopApp: false
+# One more wave can land after the re-foreground above and outlast a bare
+# 15s window — the PR #138 single-pane fold run (2026-12-08 15:58, job
+# 147591636661) failed exactly here: two dismiss + re-activation pairs had
+# already run, a third dialog was up when the assert opened, and the assert
+# spent its whole window under it. When the row is still not on screen,
+# dismiss + re-activate once more before the assert; the conditional costs
+# nothing when the record is already visible.
+- runFlow:
+    when:
+      notVisible: 'Kebun Percobaan'
+    commands:
+      - runFlow:
+          when:
+            visible: '^Wait$'
+          commands:
+            - tapOn: '^Wait$'
+      - launchApp:
+          stopApp: false
 - extendedWaitUntil:
     visible: 'Kebun Percobaan'
     timeout: 15000
@@ -107,6 +125,17 @@ tags:
 
 # The destinations still ride in the rail (736dp >= 600dp), so the Add entry
 # of the speed dial is its icon-only form, matched by contentDescription.
+- runFlow:
+    when:
+      notVisible: '^(Add parcel|Tambah bidang)$'
+    commands:
+      - runFlow:
+          when:
+            visible: '^Wait$'
+          commands:
+            - tapOn: '^Wait$'
+      - launchApp:
+          stopApp: false
 - extendedWaitUntil:
     visible: '^(Add parcel|Tambah bidang)$'
     timeout: 15000

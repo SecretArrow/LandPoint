@@ -3,6 +3,10 @@ package com.landpoint.app.ui.screenshot
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.landpoint.app.data.SettingsRepository
+import com.landpoint.app.map.MapStyleFactory
+import com.landpoint.app.map.offline.ArchiveStore
+import com.landpoint.app.ui.components.CoachMarkViewModel
+import com.landpoint.app.ui.components.MapPrefsViewModel
 import com.landpoint.app.ui.edit.CornerPickerScreen
 import com.landpoint.app.ui.edit.DraftCorner
 import com.landpoint.app.ui.edit.LandEditUiState
@@ -66,10 +70,24 @@ class CornerPickerScreenshotTest {
             SettingsRepository(ApplicationProvider.getApplicationContext())
                 .setCoachMarkSeen(SettingsRepository.CoachMark.PICKER_SOURCES)
         }
+        // The picker's coach mark reads its flag through the graph-built
+        // CoachMarkViewModel in the app; here the same class is built over the
+        // same DataStore-backed repository, because Roborazzi's capture
+        // Activity has no Hilt factory for the screen's hiltViewModel() default.
+        val appContext: android.content.Context = ApplicationProvider.getApplicationContext()
+        val settings = SettingsRepository(appContext)
+        val coachMarkViewModel = CoachMarkViewModel(settings)
+        val mapPrefsViewModel = MapPrefsViewModel(
+            settings,
+            ArchiveStore(appContext),
+            MapStyleFactory(appContext.assets)
+        )
         captureRoboImage("$SCREENSHOT_DIR$fileName") {
             LandPointTheme {
                 CornerPickerScreen(
                     state = pickerState(),
+                    coachMarkViewModel = coachMarkViewModel,
+                    mapPrefsViewModel = mapPrefsViewModel,
                     currentLocation = GeoPoint(-6.1751, 106.8271, 2.5),
                     onMessageShown = {},
                     onHintShown = {},

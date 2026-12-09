@@ -31,8 +31,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.landpoint.app.R
 import com.landpoint.app.util.GeoUtils
 import kotlin.math.min
@@ -43,7 +43,7 @@ import kotlin.math.min
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CompassScreen(onBack: () -> Unit, viewModel: CompassViewModel = viewModel(factory = CompassViewModel.Factory)) {
+fun CompassScreen(onBack: () -> Unit, viewModel: CompassViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val heading = rememberDeviceHeading()
 

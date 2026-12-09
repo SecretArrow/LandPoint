@@ -350,6 +350,8 @@ CameraX migration for in-app patok photo capture (ADR-004):
 
 ## Phase 10 — v1.5.0
 
+**Status: Hilt migrated (ADR-012 supersedes ADR-003).** The `AppContainer` graph is gone, replaced by a Hilt graph built through KSP (Hilt 2.52, no kapt): `@HiltAndroidApp` on the Application, `@AndroidEntryPoint` on `MainActivity` and the walk service, all seventeen ViewModels converted to `@HiltViewModel` + `@Inject constructor` with the individual dependencies they already took (the factory boilerplate and `CreationExt` helper deleted with the container), and both WorkManager jobs served by a `HiltWorkerFactory` behind the Application's own `Configuration` (the library's default initializer removed from the manifest). Every provider is the same construction line the container's `by lazy` property ran, in `di/AppModule.kt` and `di/DatabaseModule.kt`, so behavior is unchanged by construction: the ACRA opt-in gate still arms only from the settings flow, MapLibre still initializes in `Application.onCreate`, the purge and prefetch schedules are still re-asserted on every launch, and the JVM tests still construct ViewModels directly with fakes. The graph today (twenty-plus singletons across the repository, settings, location, offline and export stacks) crossed the reversal trigger ADR-003 recorded, which is why this item ships rather than defers. The remaining Phase 10 items — the ink-app-builder and the Glance widget — are separate sub-deliverables of the same phase and have not landed yet.
+
 ### Scope
 
 Contingent migrations and new features, gated on the triggers below:

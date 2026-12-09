@@ -2,14 +2,12 @@ package com.landpoint.app.ui.owners
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.landpoint.app.AppContainer
+import com.landpoint.app.data.LandRepository
 import com.landpoint.app.data.model.Land
 import com.landpoint.app.data.model.Owner
-import com.landpoint.app.ui.container
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -18,9 +16,8 @@ import kotlinx.coroutines.launch
 
 data class OwnerDetailUiState(val owner: Owner? = null, val lands: List<Land> = emptyList())
 
-class OwnerDetailViewModel(private val container: AppContainer, savedStateHandle: SavedStateHandle) : ViewModel() {
-
-    private val repository = container.repository
+@HiltViewModel
+class OwnerDetailViewModel @Inject constructor(private val repository: LandRepository, savedStateHandle: SavedStateHandle) : ViewModel() {
 
     private val ownerId: String = checkNotNull(savedStateHandle["ownerId"])
 
@@ -37,12 +34,6 @@ class OwnerDetailViewModel(private val container: AppContainer, savedStateHandle
         viewModelScope.launch {
             repository.deleteOwner(owner)
             onDone()
-        }
-    }
-
-    companion object {
-        val FACTORY = viewModelFactory {
-            initializer { OwnerDetailViewModel(container(), createSavedStateHandle()) }
         }
     }
 }

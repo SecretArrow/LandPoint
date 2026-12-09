@@ -68,10 +68,12 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.landpoint.app.R
 import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.ui.components.BasemapSheet
 import com.landpoint.app.ui.components.CoachMarkOverlay
+import com.landpoint.app.ui.components.CoachMarkViewModel
 import com.landpoint.app.ui.components.LandMap
 import com.landpoint.app.ui.components.MapAttribution
 import com.landpoint.app.ui.components.MapControl
@@ -79,6 +81,7 @@ import com.landpoint.app.ui.components.MapCorner
 import com.landpoint.app.ui.components.MapCrosshair
 import com.landpoint.app.ui.components.MapFitAction
 import com.landpoint.app.ui.components.MapFix
+import com.landpoint.app.ui.components.MapPrefsViewModel
 import com.landpoint.app.ui.components.MapScaleBar
 import com.landpoint.app.ui.components.MapShape
 import com.landpoint.app.ui.components.MapSideControls
@@ -153,7 +156,12 @@ fun CornerPickerScreen(
     onUndo: () -> Unit,
     onClear: () -> Unit,
     onDone: () -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    // The graph builds this in the app; the screenshot gate passes one of its
+    // own, because Roborazzi's capture Activity has no Hilt factory behind it
+    // for the hiltViewModel() default to reach.
+    coachMarkViewModel: CoachMarkViewModel = hiltViewModel(),
+    mapPrefsViewModel: MapPrefsViewModel = hiltViewModel()
 ) {
     val accent = MaterialTheme.colorScheme.primary.toArgb()
     val highlight = MaterialTheme.colorScheme.tertiary.toArgb()
@@ -182,14 +190,17 @@ fun CornerPickerScreen(
     }
     BackHandler(onBack = stepBack)
 
-    val prefs = rememberMapPrefs()
+    val prefs = rememberMapPrefs(mapPrefsViewModel)
     val controller = rememberLandMapController()
 
     // The first-visit explanation of the mark-source buttons. Its card joins the
     // bottom column as its first child, so it renders directly above the controls
     // it describes — over the map, never covering a button — and the screen
     // behind it stays usable (docs/IMPLEMENTATION_PLAN.md, Phase 4).
-    val pickerCoach = rememberCoachMark(SettingsRepository.CoachMark.PICKER_SOURCES)
+    val pickerCoach = rememberCoachMark(
+        SettingsRepository.CoachMark.PICKER_SOURCES,
+        viewModel = coachMarkViewModel
+    )
 
     var dialog by remember { mutableStateOf<PickerDialog?>(null) }
 

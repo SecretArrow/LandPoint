@@ -11,4 +11,13 @@
     <color name="window_background">#FFFAFDF8</color>
     <color name="window_background_dark">#FF0F1511</color>
 
+    <!--
+      The loading state's ink (Phase 10 widget). The composed widget colours
+      itself through Glance's day/night ColorProvider against the theme values
+      in ui/theme/Color.kt; this token exists only for the pre-composition
+      frame in layout/widget_loading.xml, and mirrors Green10 from the same
+      file. If that changes, change this with it.
+    -->
+    <color name="widget_ink">#FF00210F</color>
+
 </resources>

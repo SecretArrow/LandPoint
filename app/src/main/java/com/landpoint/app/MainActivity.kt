@@ -49,6 +49,25 @@ private const val STARTUP_HOLD_MS = 700L
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
 
+    companion object {
+        /**
+         * Intent extra: the home-screen widget's tap-to-add asks the records
+         * screen to open the add flow as soon as the app is through its gates.
+         * Read in [onCreate] and honoured only inside the nav host — an app
+         * lock and a first-run introduction must both stand before a widget
+         * tap can open an editor, so this never short-circuits either.
+         */
+        const val EXTRA_OPEN_ADD_ON_START = "landpoint.extra.OPEN_ADD_ON_START"
+
+        /**
+         * The intent action the widget's tap-to-add carries. An action of the
+         * app's own keeps the widget's launch intent distinct from the plain
+         * launcher one, so a launcher-icon start can never inherit the add
+         * flow's extra by accident.
+         */
+        const val ACTION_WIDGET_ADD_PARCEL = "landpoint.action.WIDGET_ADD_PARCEL"
+    }
+
     /**
      * The settings the first screen is decided from. Injected before [onCreate],
      * so the splash-hand-over reads the same DataStore the container used to
@@ -71,6 +90,12 @@ class MainActivity : FragmentActivity() {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        // The widget's tap-to-add (Phase 10). Read once, before composition,
+        // and handed to the nav host below: it is honoured exactly when the
+        // host composes — that is, after the lock gate and, on a first run,
+        // the introduction — never before them.
+        val openAddOnStart = intent?.getBooleanExtra(EXTRA_OPEN_ADD_ON_START, false) == true
 
         // Hold the splash across the frames DataStore needs, so the launcher icon
         // gives way to the lock, the introduction or the records — never to an
@@ -150,7 +175,7 @@ class MainActivity : FragmentActivity() {
                                     }
                                 )
 
-                                else -> LandPointNavHost()
+                                else -> LandPointNavHost(openAddOnStart = openAddOnStart)
                             }
                         }
                     } ?: Surface(modifier = Modifier.fillMaxSize(), content = {})

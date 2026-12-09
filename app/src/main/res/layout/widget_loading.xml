@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  What the launcher draws before Glance's first composition lands — usually
+  one frame. Deliberately plain: the paper surface and the loading string, no
+  counter that could be mistaken for a real zero. The ink is the widget_ink
+  token (Green10's mirror in colors.xml), so the frame matches what the
+  composed widget will draw over it.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/window_background">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:text="@string/widget_loading"
+        android:textColor="@color/widget_ink" />
+</FrameLayout>

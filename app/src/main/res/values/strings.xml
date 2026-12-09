@@ -904,4 +904,14 @@
     <string name="reports_section_backup">Backup and restore</string>
     <string name="reports_open_backup">Open backup settings</string>
     <string name="msg_pdf_done">PDF report of \"%1$s\" saved</string>
+
+    <!-- Home-screen widget (Phase 10): the count and its tap-to-add shortcut. -->
+    <string name="widget_label">LandPoint</string>
+    <string name="widget_description">Parcel count and a shortcut to add a new parcel</string>
+    <string name="widget_loading">Loading…</string>
+    <string name="widget_add_hint">Tap to add a parcel</string>
+    <plurals name="widget_count">
+        <item quantity="one">%1$d parcel saved</item>
+        <item quantity="other">%1$d parcels saved</item>
+    </plurals>
 </resources>

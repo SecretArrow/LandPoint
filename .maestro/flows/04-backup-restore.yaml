@@ -33,9 +33,10 @@ tags:
 - tapOn: '^(Settings|Pengaturan)$'
 # The backup section sits below the language and appearance cards — scroll
 # to the header instead of asserting on it from the top of the screen.
+# (ADR-013 dropped "and export" from the title; the formats moved to Reports.)
 - scrollUntilVisible:
     element:
-      text: '^(Backup and export|Pencadangan dan ekspor)$'
+      text: '^(Backup|Cadangan)$'
     direction: DOWN
     timeout: 30000
 - scrollUntilVisible:

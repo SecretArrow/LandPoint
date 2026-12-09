@@ -13,7 +13,6 @@ import com.landpoint.app.data.db.DatabaseStorage
 import com.landpoint.app.data.export.BackupManager
 import com.landpoint.app.data.export.DuplicateStrategy
 import com.landpoint.app.data.export.ImportExportManager
-import com.landpoint.app.data.export.PdfExporter
 import com.landpoint.app.map.offline.ArchiveStore
 import com.landpoint.app.map.offline.CopyFailed
 import com.landpoint.app.map.offline.Damaged
@@ -136,7 +135,6 @@ class SettingsViewModel @Inject constructor(
     val storage: StateFlow<DatabaseStorage>,
     private val importExport: ImportExportManager,
     private val backupManager: BackupManager,
-    private val pdfExporter: PdfExporter,
     private val archiveStore: ArchiveStore,
     private val downloads: OfflineDownloadCoordinator,
     private val strings: AppStrings,
@@ -384,57 +382,6 @@ class SettingsViewModel @Inject constructor(
                 } else {
                     ""
                 }
-        }
-    }
-
-    fun exportCsv(uri: Uri) = runTask {
-        val lands = repository.getAllLands()
-        val result = importExport.exportCsv(uri, lands)
-        if (result.isFailure) {
-            strings.get(R.string.msg_csv_failed, result.error ?: "")
-        } else {
-            strings.plural(R.plurals.msg_exported, result.count)
-        }
-    }
-
-    fun exportGpx(uri: Uri) = runTask {
-        val lands = repository.getAllLands()
-        val result = importExport.exportGpx(uri, lands)
-        if (result.isFailure) {
-            strings.get(R.string.msg_geo_export_failed, result.error ?: "")
-        } else {
-            strings.plural(R.plurals.msg_exported, result.count)
-        }
-    }
-
-    fun exportKml(uri: Uri) = runTask {
-        val lands = repository.getAllLands()
-        val result = importExport.exportKml(uri, lands)
-        if (result.isFailure) {
-            strings.get(R.string.msg_geo_export_failed, result.error ?: "")
-        } else {
-            strings.plural(R.plurals.msg_exported, result.count)
-        }
-    }
-
-    fun exportKmz(uri: Uri) = runTask {
-        val lands = repository.getAllLands()
-        val result = importExport.exportKmz(uri, lands)
-        if (result.isFailure) {
-            strings.get(R.string.msg_geo_export_failed, result.error ?: "")
-        } else {
-            strings.plural(R.plurals.msg_exported, result.count)
-        }
-    }
-
-    fun exportPdfReport(uri: Uri) = runTask {
-        val lands = repository.getAllLands()
-        val dms = uiState.value.coordFormat == SettingsRepository.CoordFormat.DMS
-        val result = pdfExporter.exportReport(uri, lands, dms, uiState.value.areaUnit)
-        if (result.isFailure) {
-            strings.get(R.string.msg_pdf_failed, result.error ?: "")
-        } else {
-            strings.plural(R.plurals.msg_report_saved, result.count)
         }
     }
 

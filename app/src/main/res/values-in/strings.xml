@@ -40,20 +40,16 @@
     <string name="dial_type_coordinates">Ketik koordinat</string>
     <string name="dial_tap_map">Ketuk peta</string>
 
-    <!-- Kisi kartu tab Alat (docs/IMPLEMENTATION_PLAN.md Fase 5, butir 2).
+    <!-- Kisi kartu tab Alat (docs/IMPLEMENTATION_PLAN.md Fase 5, butir 2;
+         ADR-013: satu kartu per tujuan — tidak ada dua kartu membuka layar yang sama).
          Ringkasan satu baris memang sengaja: kartunya pintu, bukan dasbor. -->
-    <string name="tools_export_title">Ekspor</string>
-    <string name="tools_export_summary">CSV, GPX, KML, KMZ — dan PDF per bidang</string>
-    <string name="tools_backup_title">Cadangan</string>
-    <string name="tools_backup_summary">Satu berkas berisi seluruh catatan dan foto, bisa dikunci sandi</string>
-    <string name="tools_restore_title">Pulihkan</string>
-    <string name="tools_restore_summary">Kembalikan catatan dari arsip cadangan atau JSON</string>
-    <string name="tools_reports_summary">Isi ponsel ini, satu halaman rapi per bidang</string>
+    <string name="tools_reports_title">Laporan dan ekspor</string>
+    <string name="tools_reports_summary">PDF rapi per bidang, plus CSV / GPX / KML / KMZ seluruh catatan</string>
+    <string name="tools_backup_title">Cadangan dan pemulihan</string>
+    <string name="tools_backup_summary">Satu berkas berkunci sandi berisi semuanya; pulihkan dari arsip atau JSON</string>
     <string name="tools_offline_title">Peta luring</string>
     <string name="tools_offline_summary">Wilayah yang Anda unduh tetap tampil tanpa sinyal</string>
     <string name="tools_help_title">Bantuan</string>
-    <string name="tools_about_title">Tentang</string>
-    <string name="tools_about_summary">Versi, privasi, dan lisensi</string>
     <string name="tools_owners_summary">Siapa pemilik tiap bidang tersimpan</string>
 
     <!-- Daftar tanah -->
@@ -443,7 +439,11 @@
     <string name="settings_section_coordinate_format">Format koordinat</string>
     <string name="settings_section_units">Satuan jarak</string>
     <string name="settings_section_data">Data</string>
-    <string name="settings_section_backup">Pencadangan dan ekspor</string>
+    <string name="settings_section_backup">Cadangan</string>
+    <!-- ADR-013: format ekspor tinggal di meja Laporan; bagian ini menautkan
+         ke sana alih-alih menampung tombol-tombol yang sama dua kali. -->
+    <string name="settings_open_reports">Ekspor CSV, GPX, KML, KMZ, atau PDF</string>
+    <string name="settings_open_reports_hint">Semua ekspor ada di satu tempat — layar Laporan</string>
     <string name="settings_section_restore">Pemulihan dan impor</string>
     <string name="settings_section_about">Tentang</string>
 
@@ -872,8 +872,8 @@
     <string name="history_card_title">Riwayat</string>
 
     <!-- Laporan -->
-    <string name="reports_summary_title">Isi telepon ini</string>
     <string name="reports_section_export">Ekspor</string>
+    <string name="reports_export_pdf_all">Laporan PDF semua bidang</string>
     <string name="reports_export_pdf_one">Laporan PDF satu bidang</string>
     <string name="reports_export_pdf_one_hint">Peta, sudut, luas, pemilik dan foto — satu bidang, satu halaman rapi</string>
     <string name="reports_pick_land">Bidang yang mana?</string>

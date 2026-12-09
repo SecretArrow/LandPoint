@@ -9,7 +9,6 @@ import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.data.export.ImportExportManager
 import com.landpoint.app.data.export.PdfExporter
 import com.landpoint.app.data.model.Land
-import com.landpoint.app.data.model.LandStatus
 import com.landpoint.app.util.AppStrings
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -23,13 +22,8 @@ import kotlinx.coroutines.launch
 
 data class ReportsUiState(
     val parcelCount: Int = 0,
-    val ownerCount: Int = 0,
-    val totalAreaSqm: Double = 0.0,
     val areaUnit: SettingsRepository.AreaUnit = SettingsRepository.AreaUnit.SQM,
     val usesDms: Boolean = false,
-    val disputedCount: Int = 0,
-    val soldCount: Int = 0,
-    val transferredCount: Int = 0,
     val isBusy: Boolean = false
 )
 
@@ -48,20 +42,14 @@ class ReportsViewModel @Inject constructor(
 
     val uiState: StateFlow<ReportsUiState> = combine(
         repository.observeLands(),
-        repository.observeOwners(),
         settings.areaUnit,
         settings.coordFormat,
         busy
-    ) { lands, owners, unit, format, isBusy ->
+    ) { lands, unit, format, isBusy ->
         ReportsUiState(
             parcelCount = lands.size,
-            ownerCount = owners.size,
-            totalAreaSqm = lands.sumOf { it.areaSqm ?: 0.0 },
             areaUnit = unit,
             usesDms = format == SettingsRepository.CoordFormat.DMS,
-            disputedCount = lands.count { it.landStatus == LandStatus.DISPUTED },
-            soldCount = lands.count { it.landStatus == LandStatus.SOLD },
-            transferredCount = lands.count { it.landStatus == LandStatus.TRANSFERRED },
             isBusy = isBusy
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReportsUiState())
@@ -94,19 +82,25 @@ class ReportsViewModel @Inject constructor(
         }
     }
 
+    /** ADR-013: the whole-book report lives on the desk, not in Settings. */
+    fun exportAllPdf(uri: Uri) = runTask {
+        val result = pdfExporter.exportReport(
+            uri,
+            repository.getAllLands(),
+            uiState.value.usesDms,
+            uiState.value.areaUnit
+        )
+        if (result.isFailure) {
+            strings.get(R.string.msg_pdf_failed, result.error ?: "")
+        } else {
+            strings.plural(R.plurals.msg_report_saved, result.count)
+        }
+    }
+
     fun exportCsv(uri: Uri) = runTask {
         val result = importExport.exportCsv(uri, repository.getAllLands())
         if (result.isFailure) {
             strings.get(R.string.msg_csv_failed, result.error ?: "")
-        } else {
-            strings.plural(R.plurals.msg_exported, result.count)
-        }
-    }
-
-    fun exportJson(uri: Uri) = runTask {
-        val result = importExport.exportJson(uri, repository.getAllLands())
-        if (result.isFailure) {
-            strings.get(R.string.msg_generic_error, result.error ?: "")
         } else {
             strings.plural(R.plurals.msg_exported, result.count)
         }

@@ -12,7 +12,6 @@ import com.landpoint.app.data.db.DatabaseCipher
 import com.landpoint.app.data.db.LandDatabase
 import com.landpoint.app.data.export.BackupManager
 import com.landpoint.app.data.export.ImportExportManager
-import com.landpoint.app.data.export.PdfExporter
 import com.landpoint.app.data.model.GeometryCodec
 import com.landpoint.app.data.model.GeometryType
 import com.landpoint.app.data.model.Land
@@ -95,7 +94,7 @@ class SettingsScreenshotTest {
             .build()
         repository = LandRepository(db.landDao(), PhotoStore(context))
         // The same wiring the screen's own ViewModel resolves from the graph,
-        // with the repository and its dependents (import/export, backup, pdf,
+        // with the repository and its dependents (import/export, backup,
         // pending deletes) pointed at the per-test database above. The storage
         // flow stays the process singleton because whether the records are
         // encrypted is a property of the database file, not of the screen.
@@ -113,7 +112,6 @@ class SettingsScreenshotTest {
             storage = DatabaseCipher.storage,
             importExport = importExport,
             backupManager = BackupManager(context, repository, PhotoStore(context), importExport),
-            pdfExporter = PdfExporter(context, strings),
             archiveStore = ArchiveStore(context),
             downloads = downloads,
             strings = strings,
@@ -165,6 +163,7 @@ class SettingsScreenshotTest {
                     onOpenOfflineMaps = {},
                     onOpenRecentlyDeleted = {},
                     onOpenHelp = {},
+                    onOpenReports = {},
                     viewModel = viewModel
                 )
             }

@@ -93,6 +93,11 @@ class LandPointWidget(private val countLoader: ParcelCountLoader = defaultParcel
      * the launcher picks the half it needs without a values-night resource
      * this surface alone would carry.
      */
+    @Suppress("RestrictedApi") // androidx.glance.color.DayNightColorProvider is
+    // restricted to the Glance library itself, but it is the only public bridge
+    // for a day/night color pair without a values-night resource; the call is
+    // stable and used exactly as documented. ADR-010 note: this suppression is
+    // scoped to this composable, not file-wide.
     @Composable
     private fun Content(countText: String, hintText: String, tapToAdd: Action) {
         Box(

@@ -22,6 +22,7 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -82,8 +83,19 @@ private enum class Tab(val route: String, val icon: ImageVector, @StringRes val 
 }
 
 @Composable
-fun LandPointNavHost() {
+fun LandPointNavHost(openAddOnStart: Boolean = false) {
     val navController = rememberNavController()
+
+    // The home-screen widget's tap-to-add (Phase 10). Arrives as an intent
+    // extra MainActivity read before composition, and is honoured once, here,
+    // after the graph has its start destination: the editor opens on top of
+    // the records list the way the speed-dial would have opened it. A first
+    // run never sees this — the host only composes once onboarding is done —
+    // and the app lock stands in front of it, because the host composes
+    // inside the gate.
+    LaunchedEffect(openAddOnStart) {
+        if (openAddOnStart) navController.navigate(Routes.NEW)
+    }
 
     val currentRoute = navController.currentBackStackEntryAsState()
         .value?.destination?.route

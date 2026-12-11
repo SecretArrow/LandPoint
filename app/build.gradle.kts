@@ -273,6 +273,12 @@ dependencies {
     // workflow generates would be dead weight below Android 12.
     implementation(libs.androidx.profileinstaller)
 
+    // Home-screen widget (Phase 10). Glance composes the widget's RemoteViews,
+    // so the app never hand-writes an XML RemoteViews tree; the artifact pulls
+    // no Compose UI dependency with it — the widget renders in the launcher's
+    // process, not the app's. Consumer ProGuard rules ship in the AAR.
+    implementation(libs.androidx.glance.appwidget)
+
     // Deferred background work: the daily sweep that empties the recently-
     // deleted bin. Runtime KTX for the CoroutineWorker; nothing else here.
     implementation(libs.androidx.work.runtime.ktx)

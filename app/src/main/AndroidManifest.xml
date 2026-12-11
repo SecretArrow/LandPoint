@@ -85,6 +85,26 @@
         </provider>
 
         <!--
+          The Phase 10 home-screen widget. The system alone sends
+          APPWIDGET_UPDATE to widget providers, so exported=false keeps the
+          receiver private while the launcher still binds it through the
+          framework's own widget service — the count it shows stays inside the
+          app, and the one action it offers is the tap-to-add intent the
+          receiver's GlanceAppWidget builds.
+        -->
+        <receiver
+            android:name=".widget.WidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/landpoint_widget_info" />
+        </receiver>
+
+        <!--
           WorkManager on demand (Phase 10, ADR-012). The library's default
           initializer is removed so the schedule behind the recently-deleted
           purge and the tile prefetch is built from the Application's own

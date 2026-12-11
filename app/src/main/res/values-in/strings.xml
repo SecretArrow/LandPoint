@@ -881,4 +881,13 @@
     <string name="reports_section_backup">Cadangan dan pemulihan</string>
     <string name="reports_open_backup">Buka pengaturan cadangan</string>
     <string name="msg_pdf_done">Laporan PDF \"%1$s\" tersimpan</string>
+
+    <!-- Widget layar utama (Fase 10): jumlah bidang dan pintasan tambah bidang. -->
+    <string name="widget_label">LandPoint</string>
+    <string name="widget_description">Jumlah bidang dan pintasan untuk menambah bidang baru</string>
+    <string name="widget_loading">Memuat…</string>
+    <string name="widget_add_hint">Ketuk untuk menambah bidang</string>
+    <plurals name="widget_count">
+        <item quantity="other">%1$d bidang tersimpan</item>
+    </plurals>
 </resources>

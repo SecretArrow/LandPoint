@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The Phase 10 widget's system-side declaration. A 2x1 cell is the whole
+  contract: one count, one tap-to-add surface, nothing to resize or scroll.
+  updatePeriodMillis is the system's half of the freshness story (see
+  LandPointWidget's KDoc for the other half); thirty minutes is the platform's
+  own floor for battery reasons, and a parcel count changes on a human scale.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="180dp"
+    android:minHeight="40dp"
+    android:targetCellWidth="3"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/widget_loading"
+    android:resizeMode="none"
+    android:widgetCategory="home_screen" />

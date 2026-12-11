@@ -15,12 +15,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -163,7 +165,15 @@ class AgreementSketchViewModelTest {
 
         viewModel.save { saved++ }
 
-        assertEquals(SketchPhase.SAVED, state.phase)
+        // The save writes through Room, whose suspend DAO dispatches to its
+        // own executor — the machine's SAVED phase lands a beat after save()
+        // returns, on a thread the test does not drive. Awaiting the phase
+        // here makes every assertion below read settled state instead of
+        // racing the write the way a CI fork does.
+        val settled = withTimeout(5_000) {
+            viewModel.uiState.first { it.phase == SketchPhase.SAVED }
+        }
+        assertEquals(SketchPhase.SAVED, settled.phase)
         assertEquals(1, saved)
         assertEquals(
             "the strokes must arrive in the order they were drawn",

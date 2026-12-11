@@ -3,6 +3,7 @@ package com.landpoint.app
 import android.app.Application
 import android.os.Build
 import android.util.Log
+import androidx.glance.appwidget.updateAll
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.landpoint.app.crash.CrashReporting
@@ -10,6 +11,7 @@ import com.landpoint.app.data.RecentlyDeletedWorker
 import com.landpoint.app.data.SettingsRepository
 import com.landpoint.app.map.MapLibreInit
 import com.landpoint.app.map.offline.TilePrefetchWorker
+import com.landpoint.app.widget.LandPointWidget
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -91,6 +93,28 @@ class LandPointApp :
         runCatching { RecentlyDeletedWorker.schedule(this) }
             .onFailure { Log.w(TAG, "could not schedule the bin purge", it) }
 
+        // A real device's fingerprint never mentions robolectric; the JVM
+        // environment's is literally the string below. The two process-lifetime
+        // coroutines further down — the widget refresh and the prefetch
+        // watcher — are both skipped behind it.
+        val onJvmTestSandbox = Build.FINGERPRINT?.contains("robolectric", ignoreCase = true) == true
+
+        // The home-screen widget (Phase 10) gets one refresh per launch: the
+        // system's own updatePeriodMillis covers the stretches between launches,
+        // and this covers the launch that follows a change the widget has not
+        // seen yet. Same guard as the prefetch watcher — a process-lifetime
+        // coroutine is the one thing a Robolectric sandbox cannot host — and
+        // the same runCatching posture: a widget that fails to refresh must
+        // never cost a launch anything more than a log line. The update runs
+        // only where a widget is actually bound; with none on any home screen
+        // it resolves to no work at all.
+        if (!onJvmTestSandbox) {
+            prefetchScope.launch {
+                runCatching { LandPointWidget().updateAll(this@LandPointApp) }
+                    .onFailure { Log.w(TAG, "could not refresh the home-screen widget", it) }
+            }
+        }
+
         // The tile-prefetch job is opt-in, so unlike the bin purge it is only
         // scheduled while the user's switch says so. A collector on the
         // settings flow re-asserts the schedule on every change: on schedules
@@ -111,10 +135,8 @@ class LandPointApp :
         // the watcher was never meant to run in. The schedule calls themselves
         // stay guarded per emission anyway: an emission arriving after the OS
         // has dropped WorkManager's state (a cleared app, an exotic OEM) must
-        // cost the toggle nothing more than a log line.
-        // A real device's fingerprint never mentions robolectric; the JVM
-        // environment's is literally the string below.
-        val onJvmTestSandbox = Build.FINGERPRINT?.contains("robolectric", ignoreCase = true) == true
+        // cost the toggle nothing more than a log line. The sandbox guard it
+        // shares with the widget refresh is declared above, beside that block.
         if (!onJvmTestSandbox) {
             runCatching {
                 prefetchScope.launch {

@@ -44,6 +44,11 @@ datastore = "1.1.1"
 # unique periodic schedule.
 work = "2.9.1"
 splashscreen = "1.0.1"
+# 1.1.1 deliberately, not 1.2.x: the 1.1 line is built against the same Compose
+# 1.7 runtime this app resolves from the BOM above, while 1.2 raises its Compose
+# floor past what this stack pins. The widget needs nothing from 1.2 — one
+# stateless Glance composable, a state provider and two actions.
+glance = "1.1.1"
 junit = "4.13.2"
 androidxJunit = "1.2.1"
 espresso = "3.6.1"
@@ -129,6 +134,10 @@ androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchm
 # rule, no reflection — a tiny artifact the app must carry for the profile to
 # matter below Android 12.
 androidx-profileinstaller = { group = "androidx.profileinstaller", name = "profileinstaller", version.ref = "profileinstaller" }
+# Glance (Phase 10): the home-screen widget's composable surface. It renders
+# into RemoteViews through its own applier, so no Compose UI artifact moves in
+# with it; glance-appwidget is the only runtime artifact the widget needs.
+androidx-glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glance" }
 androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }

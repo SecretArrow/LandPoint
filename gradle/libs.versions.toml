@@ -16,6 +16,13 @@ window = "1.3.0"
 coroutines = "1.9.0"
 serialization = "1.7.3"
 coil = "2.7.0"
+# 1.0.0, the first stable line: it builds against kotlin-stdlib 2.0.21 — the
+# exact version this app compiles with — and asks for minCompileSdk 35 on an
+# AGP of 8.6.0 or newer, both already satisfied here. The 1.1.0 alphas would
+# move nothing either, but they carry experimental APIs this screen does not
+# need, so the stable line is the one pinned. Ink only draws: it declares no
+# dangerous permissions and adds no manifest entries of its own.
+ink = "1.0.0"
 # 13.0.0 deliberately, not the newest: 13.1.0 and every release after it declare
 # kotlin-stdlib 2.2.10, whose metadata Kotlin 2.0.21 cannot read. 13.0.0 is the
 # last one still on 2.0.20, and it already carries everything this app needs —
@@ -184,6 +191,20 @@ acra-toast = { group = "ch.acra", name = "acra-toast", version.ref = "acra" }
 # smaller uncompressed. Identical Java API — same 530 classes, same four ABIs.
 maplibre-android = { group = "org.maplibre.gl", name = "android-sdk-opengl", version.ref = "maplibre" }
 sqlcipher-android = { group = "net.zetetic", name = "sqlcipher-android", version.ref = "sqlcipher" }
+# The boundary-agreement sketch (Phase 10): ink-authoring captures the strokes
+# while they are being drawn (InProgressStrokesView), ink-brush gives the
+# pressure-pen stock brush the signature is drawn with, and ink-rendering's
+# CanvasStrokeRenderer rasterises the finished strokes into the PNG that is
+# attached to the parcel. Strokes and geometry ride along transitively.
+androidx-ink-authoring = { group = "androidx.ink", name = "ink-authoring", version.ref = "ink" }
+androidx-ink-rendering = { group = "androidx.ink", name = "ink-rendering", version.ref = "ink" }
+# Declared directly: ink-authoring carries ink-strokes and ink-brush only in
+# its runtime variant, but the finished-strokes listener the screen implements
+# has androidx.ink.strokes.Stroke in its signature, and the sheet's pen is a
+# stock Brush — both types must be on the compile classpath, not just the
+# runtime one.
+androidx-ink-strokes = { group = "androidx.ink", name = "ink-strokes", version.ref = "ink" }
+androidx-ink-brush = { group = "androidx.ink", name = "ink-brush", version.ref = "ink" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 androidx-test-core = { group = "androidx.test", name = "core", version.ref = "androidxTestCore" }

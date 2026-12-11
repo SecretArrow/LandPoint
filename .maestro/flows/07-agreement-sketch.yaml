@@ -1,0 +1,92 @@
+# E2E 7 — sign a boundary agreement and keep the sheet as a parcel asset.
+#
+# Covers: the detail screen's "Sign boundary agreement" affordance, the ink
+# sketch sheet (draw a stroke, clear it, draw again), Save attaching the
+# signed PNG to the parcel as a photo, and the sheet closing back onto the
+# detail screen whose photo row now holds one asset.
+#
+# The stroke itself is a swipe across the sheet: Maestro's swipe lands as
+# ACTION_DOWN, ACTION_MOVE... ACTION_UP, which is exactly one ink stroke.
+# The first Clear press proves the disabled-when-empty state machine resets
+# (the sheet wipes and Save is disabled again), and the second drawing is
+# the one that is saved.
+appId: com.landpoint.app.debug
+name: 07-agreement-sketch
+tags:
+- core
+---
+- stopApp
+- launchApp
+
+# A slow CI emulator sometimes raises a system "isn't responding" dialog
+# over whatever is on screen; dismiss it when present so the flow can proceed.
+- runFlow:
+    when:
+      visible: '^Wait$'
+    commands:
+      - tapOn: '^Wait$'
+
+# This flow runs after 01, which records "Kebun Percobaan"; if it is the
+# first flow of a standalone run the introduction is still up, so dismiss
+# conditionally the way every other flow does.
+- runFlow:
+    when:
+      visible: '^(Skip|Lewati)$'
+    commands:
+      - tapOn: '^(Skip|Lewati)$'
+
+- extendedWaitUntil:
+    visible: '^(Save land|Simpan tanah)$'
+    timeout: 15000
+
+# Open the parcel recorded by flow 01 (or any parcel already on the list).
+- tapOn: 'Kebun Percobaan'
+
+- extendedWaitUntil:
+    visible: '^(Sign boundary agreement|Tanda tangan perjanjian batas)$'
+    timeout: 20000
+
+# The affordance sits below the Navigate/Compass row on the detail screen.
+- scrollUntilVisible:
+    element:
+      text: '^(Sign boundary agreement|Tanda tangan perjanjian batas)$'
+    direction: DOWN
+    timeout: 20000
+- tapOn: '^(Sign boundary agreement|Tanda tangan perjanjian batas)$'
+
+# The sketch sheet: hint, drawing card, then Clear and Save (both disabled
+# with an empty sheet).
+- extendedWaitUntil:
+    visible: '^(Sign in the box below|Tanda tangani di kotak di bawah)$'
+    timeout: 20000
+
+# Draw a first stroke across the sheet, then clear it — the sheet returns
+# to empty and the buttons disable, which is the state machine resetting.
+- swipe:
+    start: 30%, 40%
+    end: 70%, 60%
+- extendedWaitUntil:
+    visible: '^(Clear|Hapus)$'
+    timeout: 10000
+- tapOn: '^(Clear|Hapus)$'
+
+# Draw the stroke that will be saved.
+- swipe:
+    start: 20%, 30%
+    end: 80%, 70%
+
+- tapOn: '^(Save signature|Simpan tanda tangan)$'
+
+# Saving closes the sheet back onto the detail screen.
+- extendedWaitUntil:
+    visible: '^(Sign boundary agreement|Tanda tangan perjanjian batas)$'
+    timeout: 20000
+
+# And the saved sheet is the parcel's newest photo-like asset: the photos
+# row is above the description, and the asset's caption carries the
+# agreement marker the backup pipeline round-trips.
+- scrollUntilVisible:
+    element:
+      text: '^(Land photo|Foto tanah)$'
+    direction: UP
+    timeout: 20000

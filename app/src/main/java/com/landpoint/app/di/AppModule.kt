@@ -3,6 +3,7 @@ package com.landpoint.app.di
 import android.content.Context
 import android.content.res.AssetManager
 import com.landpoint.app.PendingDeletes
+import com.landpoint.app.data.AgreementStore
 import com.landpoint.app.data.LandRepository
 import com.landpoint.app.data.PhotoStamper
 import com.landpoint.app.data.PhotoStore
@@ -24,6 +25,7 @@ import com.landpoint.app.map.offline.ArchiveStore
 import com.landpoint.app.map.offline.OfflineDownloadCoordinator
 import com.landpoint.app.map.offline.OfflineRegionStore
 import com.landpoint.app.map.offline.OfflineStyleWriter
+import com.landpoint.app.ui.agreement.SketchSaver
 import com.landpoint.app.ui.capture.CameraXController
 import com.landpoint.app.ui.capture.CaptureCamera
 import com.landpoint.app.util.AppStrings
@@ -117,6 +119,24 @@ object AppModule {
     @Provides
     @Singleton
     fun photoStore(@ApplicationContext context: Context): PhotoStore = PhotoStore(context)
+
+    /**
+     * The boundary-agreement signature sheets (Phase 10): rasterises captured
+     * ink strokes into the PNG attached to the parcel alongside its photos.
+     * Held beside [photoStore] because it writes to the same app-private
+     * images directory, and through the repository's photo rows the sketches
+     * ride every backup, restore and purge exactly as photos do.
+     */
+    @Provides
+    @Singleton
+    fun agreementStore(@ApplicationContext context: Context): AgreementStore = AgreementStore(context)
+
+    /** The saver the sketch machine drives: a one-line bridge to the store. */
+    @Provides
+    @Singleton
+    fun sketchSaver(store: AgreementStore): SketchSaver = SketchSaver { landId, strokes ->
+        store.persist(landId, strokes.mapNotNull { it.stroke })
+    }
 
     @Provides
     @Singleton

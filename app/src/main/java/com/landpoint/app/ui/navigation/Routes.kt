@@ -42,6 +42,10 @@ object Routes {
     const val COMPASS = "land/{landId}/compass"
     const val SHAPE = "land/{landId}/shape"
 
+    // Phase 10: the boundary-agreement signature sheet, reached from the
+    // parcel detail screen and taking the land whose boundary is agreed.
+    const val AGREEMENT = "land/{landId}/agreement"
+
     // Reached from the editor's photo section: the in-app viewfinder (Phase 9).
     // Pushed, so it has a way back; the capture returns its stored path through
     // the saved-state handle, the way the preview screen returns its save signal.
@@ -55,6 +59,7 @@ object Routes {
     fun edit(landId: String) = "land/$landId/edit"
     fun compass(landId: String) = "land/$landId/compass"
     fun shape(landId: String) = "land/$landId/shape"
+    fun agreement(landId: String) = "land/$landId/agreement"
     fun ownerDetail(ownerId: String) = "owner/$ownerId"
     fun ownerEdit(ownerId: String) = "owner/$ownerId/edit"
 

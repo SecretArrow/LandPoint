@@ -18,6 +18,7 @@
     <string name="action_sort">Urutkan</string>
     <string name="action_navigate">Navigasi</string>
     <string name="action_compass">Kompas</string>
+    <string name="action_sign_agreement">Tanda tangan perjanjian batas</string>
     <string name="action_export_pdf">Ekspor PDF</string>
     <string name="action_export">Ekspor</string>
     <string name="action_more">Lainnya</string>
@@ -371,6 +372,16 @@
     <string name="capture_permission_title">Izin kamera diperlukan</string>
     <string name="capture_permission_body">LandPoint memerlukan kamera untuk membingkai foto dan mencetak koordinat ke atasnya. Tidak ada data yang keluar dari perangkat Anda.</string>
     <string name="msg_no_browser_app">Tidak ada peramban untuk membuka tautan itu</string>
+
+    <!-- Tanda tangan perjanjian batas (Fase 10) -->
+    <string name="agreement_title">Tanda tangan perjanjian batas</string>
+    <string name="agreement_hint_title">Tanda tangani di kotak di bawah</string>
+    <string name="agreement_hint_body">Gambar tanda tangan dengan jari atau stilus. Menyimpan melampirkan lembar bertanda tangan ke bidang ini bersama foto-fotonya; coretan tinta disimpan apa adanya.</string>
+    <string name="agreement_clear">Hapus</string>
+    <string name="agreement_save">Simpan tanda tangan</string>
+    <string name="agreement_canvas_a11y">Lembar tanda tangan. Gambar tanda tangan perjanjian di sini.</string>
+    <string name="msg_agreement_empty">Gambar tanda tangannya dulu sebelum menyimpan</string>
+    <string name="msg_agreement_save_failed">Lembar bertanda tangan gagal disimpan</string>
 
     <!-- Rincian -->
     <string name="detail_title_fallback">Tanah</string>

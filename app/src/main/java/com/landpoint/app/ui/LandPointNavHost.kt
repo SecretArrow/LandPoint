@@ -37,6 +37,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.landpoint.app.R
+import com.landpoint.app.ui.agreement.AgreementSketchScreen
 import com.landpoint.app.ui.capture.PatokCaptureScreen
 import com.landpoint.app.ui.compass.CompassScreen
 import com.landpoint.app.ui.components.AddSpeedDial
@@ -240,6 +241,7 @@ private fun LandPointGraph(
                     onEdit = { id -> navController.navigate(Routes.edit(id)) },
                     onCompass = { id -> navController.navigate(Routes.compass(id)) },
                     onShape = { id -> navController.navigate(Routes.shape(id)) },
+                    onAgreement = { id -> navController.navigate(Routes.agreement(id)) },
                     onPreview = { navController.navigate(Routes.PREVIEW) },
                     inPaneJobs = jobsInPane
                 )
@@ -426,7 +428,8 @@ private fun LandPointGraph(
                 onBack = { navController.popBackStack() },
                 onEdit = { id -> navController.navigate(Routes.edit(id)) },
                 onCompass = { id -> navController.navigate(Routes.compass(id)) },
-                onShape = { id -> navController.navigate(Routes.shape(id)) }
+                onShape = { id -> navController.navigate(Routes.shape(id)) },
+                onAgreement = { id -> navController.navigate(Routes.agreement(id)) }
             )
         }
 
@@ -476,6 +479,10 @@ private fun LandPointGraph(
                 onBack = { navController.popBackStack() },
                 onEdit = { id -> navController.navigate(Routes.edit(id)) }
             )
+        }
+
+        composable(Routes.AGREEMENT, arguments = landIdArg) {
+            AgreementSketchScreen(onBack = { navController.popBackStack() })
         }
     }
 }

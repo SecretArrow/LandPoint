@@ -343,6 +343,15 @@ dependencies {
     // without Google Play Services.
     implementation(libs.maplibre.android)
 
+    // Boundary-agreement signature capture (Phase 10): stroke capture and
+    // rasterisation from the Jetpack ink library — deliberately not a PDF
+    // signing flow. Built against kotlin-stdlib 2.0.21 and minCompileSdk 35,
+    // both of which this build already satisfies, so nothing else moves.
+    implementation(libs.androidx.ink.authoring)
+    implementation(libs.androidx.ink.rendering)
+    implementation(libs.androidx.ink.strokes)
+    implementation(libs.androidx.ink.brush)
+
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)

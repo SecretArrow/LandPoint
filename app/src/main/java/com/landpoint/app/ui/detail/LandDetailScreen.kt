@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.BrokenImage
 import androidx.compose.material.icons.outlined.Directions
+import androidx.compose.material.icons.outlined.Draw
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PictureAsPdf
@@ -105,6 +106,7 @@ fun LandDetailScreen(
     onEdit: (String) -> Unit,
     onCompass: (String) -> Unit,
     onShape: (String) -> Unit,
+    onAgreement: (String) -> Unit,
     viewModel: LandDetailViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -222,6 +224,7 @@ fun LandDetailScreen(
                 onNavigate = { ShareUtils.navigateTo(context, land) },
                 onCompass = { onCompass(land.id) },
                 onShape = { onShape(land.id) },
+                onAgreement = { onAgreement(land.id) },
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
@@ -259,6 +262,7 @@ private fun DetailContent(
     onNavigate: () -> Unit,
     onCompass: () -> Unit,
     onShape: () -> Unit,
+    onAgreement: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val dateFormat = remember { SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault()) }
@@ -371,6 +375,16 @@ private fun DetailContent(
                 Icon(Icons.Outlined.Explore, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text("  " + stringResource(R.string.action_compass))
             }
+        }
+
+        // The boundary agreement (Phase 10): a full-width button, because it
+        // is a document-scale act — sign the boundary once, keep the sheet
+        // with the parcel — not a glance like the two half-width tools
+        // above. It opens the ink sketch sheet; the signed PNG comes back
+        // as a photo among this parcel's photos.
+        OutlinedButton(onClick = onAgreement, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Outlined.Draw, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text("  " + stringResource(R.string.action_sign_agreement))
         }
 
         if (land.photos.isNotEmpty()) {

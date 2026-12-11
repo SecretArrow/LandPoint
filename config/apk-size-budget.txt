@@ -1,4 +1,5 @@
 # Universal debug APK size budget (ADR-010): measured + 2 MiB headroom, rounded up to the next 100 KB. Measured on develop at baseline_sha via ./gradlew :app:assembleDebug; app/build/outputs/apk/debug/app-universal-debug.apk is the gate's subject because the ABI splits make every other APK a subset of it.
-budget_bytes=57100000
-baseline_sha=5dccecf1e83561098d5cd45524742eb021d8e593
-measured_bytes=57083086
+# Deliberate increase (Phase 10 item 2, boundary-agreement ink signature): androidx.ink 1.0.0 adds libink.so for four ABIs plus the stroke/geometry/runtime Java payload — CI measured the universal debug APK at 60257317 bytes on this branch, over the old 57100000 budget by 3157317 bytes. Budget re-derived per ADR-010: measured + 2 MiB headroom, rounded up to the next 100 KB.
+budget_bytes=62400000
+baseline_sha=d2e8ab436417e9a56392ddeea9910086fcc1356f
+measured_bytes=60257317

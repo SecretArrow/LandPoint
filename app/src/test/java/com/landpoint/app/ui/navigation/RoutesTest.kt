@@ -17,6 +17,7 @@ class RoutesTest {
         assertEquals("land/abc123/edit", Routes.edit("abc123"))
         assertEquals("land/abc123/compass", Routes.compass("abc123"))
         assertEquals("land/abc123/shape", Routes.shape("abc123"))
+        assertEquals("land/abc123/agreement", Routes.agreement("abc123"))
     }
 
     @Test
@@ -31,6 +32,7 @@ class RoutesTest {
         assertEquals(Routes.EDIT.replace("{landId}", "x"), Routes.edit("x"))
         assertEquals(Routes.COMPASS.replace("{landId}", "x"), Routes.compass("x"))
         assertEquals(Routes.SHAPE.replace("{landId}", "x"), Routes.shape("x"))
+        assertEquals(Routes.AGREEMENT.replace("{landId}", "x"), Routes.agreement("x"))
         assertEquals(Routes.OWNER_DETAIL.replace("{ownerId}", "x"), Routes.ownerDetail("x"))
         assertEquals(Routes.OWNER_EDIT.replace("{ownerId}", "x"), Routes.ownerEdit("x"))
     }

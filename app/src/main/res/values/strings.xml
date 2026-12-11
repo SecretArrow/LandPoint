@@ -18,6 +18,7 @@
     <string name="action_sort">Sort</string>
     <string name="action_navigate">Navigate</string>
     <string name="action_compass">Compass</string>
+    <string name="action_sign_agreement">Sign boundary agreement</string>
     <string name="action_export_pdf">Export PDF</string>
     <string name="action_export">Export</string>
     <string name="action_more">More</string>
@@ -384,6 +385,16 @@
     <string name="capture_permission_title">Camera permission needed</string>
     <string name="capture_permission_body">LandPoint needs the camera to frame the photo and stamp the coordinates onto it. Nothing leaves your device.</string>
     <string name="msg_no_browser_app">No browser is available to open that link</string>
+
+    <!-- Boundary agreement signature (Phase 10) -->
+    <string name="agreement_title">Sign boundary agreement</string>
+    <string name="agreement_hint_title">Sign in the box below</string>
+    <string name="agreement_hint_body">Draw the signature with a finger or stylus. Saving attaches the signed sheet to this parcel alongside its photos; the ink strokes are kept as drawn.</string>
+    <string name="agreement_clear">Clear</string>
+    <string name="agreement_save">Save signature</string>
+    <string name="agreement_canvas_a11y">Signature sheet. Draw the agreement signature here.</string>
+    <string name="msg_agreement_empty">Draw the signature before saving</string>
+    <string name="msg_agreement_save_failed">Could not save the signed sheet</string>
 
     <!-- Detail -->
     <string name="detail_title_fallback">Land</string>

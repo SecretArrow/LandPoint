@@ -96,6 +96,7 @@ fun LandListDetailPane(
     onEdit: (String) -> Unit,
     onCompass: (String) -> Unit,
     onShape: (String) -> Unit,
+    onAgreement: (String) -> Unit,
     onPreview: () -> Unit = {},
     modifier: Modifier = Modifier,
     inPaneJobs: Boolean = true
@@ -127,7 +128,8 @@ fun LandListDetailPane(
                     onBack = { paneNav.popBackStack() },
                     onEdit = onEdit,
                     onCompass = onCompass,
-                    onShape = onShape
+                    onShape = onShape,
+                    onAgreement = onAgreement
                 )
             }
 

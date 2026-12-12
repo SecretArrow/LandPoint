@@ -169,8 +169,11 @@ class AgreementSketchViewModelTest {
         // own executor — the machine's SAVED phase lands a beat after save()
         // returns, on a thread the test does not drive. Awaiting the phase
         // here makes every assertion below read settled state instead of
-        // racing the write the way a CI fork does.
-        val settled = withTimeout(5_000) {
+        // racing the write the way a CI fork does. Twenty seconds, not five:
+        // a loaded CI fork (a record run ran the whole suite in parallel with
+        // itself on 2026-12-12) can stall the DAO executor well past five,
+        // and the wait only ever ends early when the phase lands.
+        val settled = withTimeout(20_000) {
             viewModel.uiState.first { it.phase == SketchPhase.SAVED }
         }
         assertEquals(SketchPhase.SAVED, settled.phase)

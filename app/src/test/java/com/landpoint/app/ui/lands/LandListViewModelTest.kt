@@ -57,6 +57,12 @@ class LandListViewModelTest {
 
     @Before
     fun setUp() {
+        // Room's executor and DataStore's scope emit from real threads; when a
+        // previous test's teardown races one of those emissions, resetMain can
+        // throw and leave a half-reset main dispatcher behind. Clearing it here
+        // makes every test start from a known state instead of inheriting the
+        // wreckage of whichever test ran before it.
+        runCatching { Dispatchers.resetMain() }
         Dispatchers.setMain(UnconfinedTestDispatcher())
         context = ApplicationProvider.getApplicationContext()
         db = Room.inMemoryDatabaseBuilder(context, LandDatabase::class.java)
@@ -77,11 +83,14 @@ class LandListViewModelTest {
 
     @After
     fun tearDown() {
-        // Cancels any waiting delete: its timer outlives the test and would fire
-        // against a closed database.
-        pendingDeletes.undo()
-        db.close()
-        Dispatchers.resetMain()
+        // Every step is defensive: a background thread (Room, DataStore,
+        // WorkManager) can be mid-dispatch onto the test main dispatcher when
+        // teardown runs, and one throwing step used to poison not just this
+        // test but the next one's setUp, cascading two failures out of a
+        // single unlucky race (seen on CI 2026-12-12).
+        runCatching { if (::pendingDeletes.isInitialized) pendingDeletes.undo() }
+        runCatching { if (::db.isInitialized) db.close() }
+        runCatching { Dispatchers.resetMain() }
     }
 
     /** `uiState` only produces while something collects it. */

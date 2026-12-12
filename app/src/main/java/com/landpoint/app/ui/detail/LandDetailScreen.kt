@@ -882,12 +882,10 @@ private fun HistoryCard(history: List<com.landpoint.app.data.model.AuditEntry>, 
  * screens must agree, or the same side would read "12.5 m" in one place and
  * "13 m" in another.
  */
-private fun formatSideLength(metres: Double): String =
-    "%.1f".format(java.util.Locale.getDefault(), metres)
+private fun formatSideLength(metres: Double): String = "%.1f".format(java.util.Locale.getDefault(), metres)
 
 /**
  * A side's bearing to whole degrees, zero-padded to three, the way a survey
  * letter states it.
  */
-private fun formatBearing(degrees: Double): String =
-    "%03d".format(java.util.Locale.getDefault(), degrees.roundToInt() % 360)
+private fun formatBearing(degrees: Double): String = "%03d".format(java.util.Locale.getDefault(), degrees.roundToInt() % 360)

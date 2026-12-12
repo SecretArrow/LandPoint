@@ -966,6 +966,7 @@ private fun BoundarySection(
                 cornerIds = state.cornerIds,
                 photos = state.photos,
                 enabled = !busy,
+                showSideLengths = state.showSideLengths,
                 onEdit = { index -> editingCorner = index },
                 onRemove = onRemoveCorner,
                 onMoveUp = onMoveCornerUp,
@@ -1191,6 +1192,7 @@ private fun CornerList(
     cornerIds: List<String>,
     photos: List<EditPhoto>,
     enabled: Boolean,
+    showSideLengths: Boolean,
     onEdit: (Int) -> Unit,
     onRemove: (Int) -> Unit,
     onMoveUp: (Int) -> Unit,
@@ -1257,20 +1259,24 @@ private fun CornerList(
                     )
                     // Under the corner it leaves, not gathered into a table of
                     // its own, because that is the order the paper is written in:
-                    // from this peg, this far, this way, to the next one.
-                    PolygonMath.sideFrom(boundary, index)?.let { side ->
-                        Text(
-                            stringResource(
-                                R.string.boundary_side_next,
-                                side.toIndex + 1,
-                                formatSideLength(side.lengthM),
-                                formatBearing(side.bearingDeg),
-                                cardinals[GeoUtils.cardinalIndex(side.bearingDeg)]
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontFamily = FontFamily.Monospace,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    // from this peg, this far, this way, to the next one. Only
+                    // when the reader asked for the figures — the same switch the
+                    // maps read, so the form and the map agree.
+                    if (showSideLengths) {
+                        PolygonMath.sideFrom(boundary, index)?.let { side ->
+                            Text(
+                                stringResource(
+                                    R.string.boundary_side_next,
+                                    side.toIndex + 1,
+                                    formatSideLength(side.lengthM),
+                                    formatBearing(side.bearingDeg),
+                                    cardinals[GeoUtils.cardinalIndex(side.bearingDeg)]
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
                 val cornerId = cornerIds.getOrNull(index)

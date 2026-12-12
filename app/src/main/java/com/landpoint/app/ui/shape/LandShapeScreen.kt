@@ -188,6 +188,10 @@ fun LandShapeScreen(onBack: () -> Unit, onEdit: (String) -> Unit, viewModel: Lan
                     fix = fix,
                     selectedColour = highlight,
                     contentDescription = mapDescription,
+                    // The stored side-length preference: the full-size shape
+                    // view is exactly the map the figures were made for, so it
+                    // carries them when asked for and drops them when not.
+                    showEdgeLabels = prefs.showSideLengths,
                     // A tap on a corner asks what that corner is; a tap anywhere
                     // else is done asking.
                     onTap = { tap ->

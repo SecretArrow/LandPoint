@@ -267,11 +267,11 @@ fun LandPreviewScreen(
                 shapes = shapes,
                 corners = corners,
                 contentDescription = stringResource(R.string.preview_title),
-                // The preview is a thumbnail of the shape, not a measurement:
-                // the per-side metre figures crowd it, and the shape is the
-                // thing the user came here to read at a glance. The shape
-                // summary screen keeps the labels, where the map is full-size.
-                showEdgeLabels = false
+                // The stored side-length preference. The map is full-size here,
+                // so the figures read as well as they do on the shape screen —
+                // but a draft being sized up as a whole shape is the one view
+                // where "off" was asked for, and it is the setting's to give.
+                showEdgeLabels = prefs.showSideLengths
             )
         }
 

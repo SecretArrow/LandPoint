@@ -41,6 +41,12 @@ data class SettingsUiState(
     val dynamicColor: Boolean = false,
     val coordFormat: SettingsRepository.CoordFormat = SettingsRepository.CoordFormat.DECIMAL,
     val units: SettingsRepository.Units = SettingsRepository.Units.METRIC,
+    /**
+     * Whether the map labels each side of a boundary with its length in metres.
+     * On by default — a boundary is a measurement before it is a shape — and
+     * surfaced so the Settings switch shows the same value the map reads.
+     */
+    val showSideLengths: Boolean = true,
     val areaUnit: SettingsRepository.AreaUnit = SettingsRepository.AreaUnit.SQM,
     /**
      * Which map the screens draw, resolved against what is on the device — the
@@ -106,10 +112,15 @@ private data class OfflineState(
 }
 
 /**
- * The two prefetch flows paired, to stay inside combine()'s five-flow limit the
- * rest of this ViewModel already leans on.
+ * The side-length switch paired with the two prefetch flows: the combine()
+ * five-flow limit is why these travel together rather than as flows of their
+ * own.
  */
-private data class PrefetchState(val enabled: Boolean = false, val threshold: Int = TilePrefetchPlan.DEFAULT_BATTERY_THRESHOLD_PERCENT)
+private data class PrefetchState(
+    val enabled: Boolean = false,
+    val threshold: Int = TilePrefetchPlan.DEFAULT_BATTERY_THRESHOLD_PERCENT,
+    val showSideLengths: Boolean = true
+)
 
 /**
  * The stored basemap, grouped with the coordinate format and privacy pair — the
@@ -168,8 +179,8 @@ class SettingsViewModel @Inject constructor(
         combine(
             settings.units,
             settings.areaUnit,
-            combine(settings.autoPrefetchTiles, settings.prefetchBatteryThreshold) { on, threshold ->
-                PrefetchState(enabled = on, threshold = threshold)
+            combine(settings.showSideLengths, settings.autoPrefetchTiles, settings.prefetchBatteryThreshold) { sides, on, threshold ->
+                PrefetchState(enabled = on, threshold = threshold, showSideLengths = sides)
             }
         ) { units, area, prefetch -> Triple(units, area, prefetch) },
         // Paired to stay inside combine()'s five-flow limit.
@@ -190,6 +201,7 @@ class SettingsViewModel @Inject constructor(
             dynamicColor = dynamic,
             coordFormat = format,
             units = units,
+            showSideLengths = prefetch.showSideLengths,
             areaUnit = areaUnit,
             privacy = privacy,
             basemap = BasemapMode.resolve(storedBasemap, maps.hasVectorMap),
@@ -237,6 +249,16 @@ class SettingsViewModel @Inject constructor(
 
     fun setUnits(units: SettingsRepository.Units) {
         viewModelScope.launch { settings.setUnits(units) }
+    }
+
+    /**
+     * Whether the maps label each side of a boundary with its length. The same
+     * write the map screens read, so a choice made here reaches every map —
+     * the record's boundary card, the shape screen, the picker and the map
+     * tab — the moment the flow emits.
+     */
+    fun setShowSideLengths(enabled: Boolean) {
+        viewModelScope.launch { settings.setShowSideLengths(enabled) }
     }
 
     /**

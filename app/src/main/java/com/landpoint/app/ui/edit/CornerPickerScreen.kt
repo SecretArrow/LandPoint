@@ -336,6 +336,11 @@ fun CornerPickerScreen(
             contentDescription = mapDescription,
             touchTolerance = EDGE_TOUCH_TARGET,
             preview = preview,
+            // The stored side-length preference, applied while the boundary is
+            // being drawn: the dashed preview sides carry their figures the
+            // moment they are stood up, when asked for — the length is what
+            // the person standing on the ground came here to check.
+            showEdgeLabels = prefs.showSideLengths,
             onTap = { tap ->
                 when (tap) {
                     // Selects rather than swallowing the tap: a mistaken corner in

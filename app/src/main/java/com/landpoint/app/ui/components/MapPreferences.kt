@@ -59,14 +59,15 @@ class MapPrefsViewModel @Inject constructor(
      * user a basemap they did not pick on the way to the one they did.
      */
     val state: StateFlow<MapPrefsState?> =
-        combine(settings.basemap, settings.offlineMap, settings.units) { chosen, preferred, units ->
+        combine(settings.basemap, settings.offlineMap, settings.units, settings.showSideLengths) { chosen, preferred, units, sideLengths ->
             // Reads a PMTiles header off disk, on the flow's own dispatcher rather
             // than during composition — the file is the user's and may be large.
             val archive = archives.spec(preferred)
             MapPrefsState(
                 provider = MapProviders.resolved(chosen, archive),
                 hasVectorMap = archive != null,
-                imperial = units == SettingsRepository.Units.IMPERIAL
+                imperial = units == SettingsRepository.Units.IMPERIAL,
+                showSideLengths = sideLengths
             )
         }.stateIn(
             scope = viewModelScope,
@@ -96,7 +97,17 @@ class MapPrefsViewModel @Inject constructor(
  *   imported style can be picked at all, which is why it travels with the provider
  *   instead of being asked for again by each screen.
  */
-data class MapPrefsState(val provider: MapProvider, val hasVectorMap: Boolean, val imperial: Boolean)
+data class MapPrefsState(
+    val provider: MapProvider,
+    val hasVectorMap: Boolean,
+    val imperial: Boolean,
+    /**
+     * Whether boundary sides carry their length labels ("18 m" at each edge's
+     * midpoint). A stored preference read here so every map draws the same
+     * answer — a label on one screen and not the next would read as a bug.
+     */
+    val showSideLengths: Boolean = true
+)
 
 /**
  * What a map screen needs in order to draw, and to change what it draws.
@@ -126,6 +137,12 @@ class MapPrefs internal constructor(
      * it is worse than no ruler.
      */
     val imperial: Boolean,
+    /**
+     * Whether each side of a boundary carries its length label. The stored
+     * preference — one answer, read by every map, so the labels never appear
+     * on one screen and not another.
+     */
+    val showSideLengths: Boolean,
     private val sheet: MutableState<Boolean>,
     private val onSelect: (BasemapMode) -> Unit
 ) {
@@ -177,6 +194,7 @@ fun rememberMapPrefs(viewModel: MapPrefsViewModel = hiltViewModel()): MapPrefs {
         provider = provider,
         hasVectorMap = state?.hasVectorMap == true,
         imperial = state?.imperial == true,
+        showSideLengths = state?.showSideLengths != false,
         sheet = sheet,
         onSelect = viewModel::select
     )

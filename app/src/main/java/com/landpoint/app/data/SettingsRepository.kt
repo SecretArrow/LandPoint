@@ -35,6 +35,7 @@ class SettingsRepository(private val context: Context, private val dataStore: Da
         val SECURE_SCREEN = booleanPreferencesKey("secure_screen")
         val STRIP_PHOTO_LOCATION = booleanPreferencesKey("strip_photo_location")
         val CRASH_REPORTS = booleanPreferencesKey("crash_reports")
+        val SHOW_SIDE_LENGTHS = booleanPreferencesKey("show_side_lengths")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val CORNER_HINT_DONE = booleanPreferencesKey("corner_hint_done")
 
@@ -169,6 +170,25 @@ class SettingsRepository(private val context: Context, private val dataStore: Da
 
     val units: Flow<Units> = dataStore.data.map {
         if (it[Keys.MEASUREMENT_UNITS] == "imperial") Units.IMPERIAL else Units.METRIC
+    }
+
+    /**
+     * Whether the maps label each side of a boundary with its length — the
+     * "18 m" figure at each edge's midpoint — and the record's corner list
+     * carries the side it leaves.
+     *
+     * On by default: a boundary is a measurement before it is a shape, and
+     * the figures are what a survey pans the map to check. Someone who keeps
+     * many small plots, or shares the map as a picture of the place, can turn
+     * them off; the numbers stay stored either way — this only decides what
+     * gets drawn.
+     */
+    val showSideLengths: Flow<Boolean> = dataStore.data.map {
+        it[Keys.SHOW_SIDE_LENGTHS] ?: true
+    }
+
+    suspend fun setShowSideLengths(enabled: Boolean) = dataStore.edit {
+        it[Keys.SHOW_SIDE_LENGTHS] = enabled
     }
 
     val coordFormat: Flow<CoordFormat> = dataStore.data.map {

@@ -39,6 +39,12 @@ data class LandDetailUiState(
     val isLoading: Boolean = true,
     val dms: Boolean = false,
     val imperial: Boolean = false,
+    /**
+     * Whether the boundary's sides carry their lengths — on the map card and
+     * under each corner in the list — the stored preference, read so the
+     * record answers the same question every map does.
+     */
+    val showSideLengths: Boolean = true,
     val areaUnit: SettingsRepository.AreaUnit = SettingsRepository.AreaUnit.SQM,
     val distanceMeters: Double? = null,
     val bearing: Double? = null,
@@ -65,9 +71,11 @@ class LandDetailViewModel @Inject constructor(
         currentLocation,
         settings.coordFormat,
         settings.units,
-        combine(settings.areaUnit, message) { area, msg -> area to msg }
-    ) { land, location, format, units, areaAndMessage ->
-        val (areaUnit, msg) = areaAndMessage
+        combine(settings.areaUnit, settings.showSideLengths, message) { area, sides, msg ->
+            Triple(area, sides, msg)
+        }
+    ) { land, location, format, units, areaSidesAndMessage ->
+        val (areaUnit, showSideLengths, msg) = areaSidesAndMessage
         val distance = if (land != null && location != null) {
             GeoUtils.distance(location.first, location.second, land.latitude, land.longitude)
         } else {
@@ -87,6 +95,7 @@ class LandDetailViewModel @Inject constructor(
             isLoading = false,
             dms = format == SettingsRepository.CoordFormat.DMS,
             imperial = units == SettingsRepository.Units.IMPERIAL,
+            showSideLengths = showSideLengths,
             areaUnit = areaUnit,
             distanceMeters = distance,
             bearing = bearing,

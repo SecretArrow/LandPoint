@@ -224,6 +224,15 @@ fun SettingsScreen(
                     label = { stringResource(it.labelRes) },
                     onSelect = viewModel::setUnits
                 )
+                // Under the distance units it rules in: whether the figures are
+                // drawn at all. The metres this switch turns off are the same
+                // figures the units above choose the language of.
+                SwitchRow(
+                    label = stringResource(R.string.settings_show_side_lengths),
+                    hint = stringResource(R.string.settings_show_side_lengths_hint),
+                    checked = state.showSideLengths,
+                    onCheckedChange = viewModel::setShowSideLengths
+                )
             }
 
             SettingsSection(stringResource(R.string.settings_section_area_unit)) {

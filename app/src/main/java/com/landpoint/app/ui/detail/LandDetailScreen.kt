@@ -354,6 +354,7 @@ private fun DetailContent(
         BoundaryMapCard(
             land = land,
             boundary = state.boundary,
+            showSideLengths = state.showSideLengths,
             onOpen = onShape
         )
 
@@ -362,7 +363,8 @@ private fun DetailContent(
                 boundary = state.boundary,
                 corners = state.corners,
                 photos = land.photos,
-                dms = state.dms
+                dms = state.dms,
+                showSideLengths = state.showSideLengths
             )
         }
 
@@ -513,7 +515,7 @@ private fun MissingLandState(onBack: () -> Unit, modifier: Modifier = Modifier) 
  * with one gesture — a tap that opens the real map, where panning belongs.
  */
 @Composable
-private fun BoundaryMapCard(land: Land, boundary: List<GeoPoint>, onOpen: () -> Unit) {
+private fun BoundaryMapCard(land: Land, boundary: List<GeoPoint>, showSideLengths: Boolean, onOpen: () -> Unit) {
     val boundaryColour = MaterialTheme.colorScheme.primary.toArgb()
     val openLabel = stringResource(R.string.shape_open_preview)
     // Said by the transparent button in front of the map, not by the map: one
@@ -573,10 +575,11 @@ private fun BoundaryMapCard(land: Land, boundary: List<GeoPoint>, onOpen: () -> 
                 pins = pins,
                 corners = corners,
                 interactive = false,
-                // A 200dp non-interactive card is a picture of the boundary,
-                // not a measurement: the per-side metre figures crowd it, so
-                // they stay off here. The full-screen shape summary keeps them.
-                showEdgeLabels = false
+                // The stored side-length preference, so the record's picture of
+                // the boundary carries the same figures every other map does
+                // when they are asked for — and drops them everywhere at once
+                // when they are not.
+                showEdgeLabels = showSideLengths
             )
 
             // Behind the tap target below, so it is readable but not in the way.
@@ -615,11 +618,15 @@ private fun CornerCoordinates(
     boundary: List<GeoPoint>,
     corners: List<com.landpoint.app.data.model.CornerPoint>,
     photos: List<Photo>,
-    dms: Boolean
+    dms: Boolean,
+    showSideLengths: Boolean
 ) {
     var expanded by remember { mutableStateOf(false) }
     val collapsedCount = 10
     val shown = if (expanded) boundary else boundary.take(collapsedCount)
+    // The compass word for the side's bearing, resolved once for the whole list
+    // rather than a resource read per row.
+    val cardinals = stringArrayResource(R.array.cardinal_directions)
 
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
@@ -655,12 +662,35 @@ private fun CornerCoordinates(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(
-                    if (accuracy == null) coordinates else "$coordinates  $accuracy",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontFamily = FontFamily.Monospace,
-                    modifier = Modifier.weight(1f)
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        if (accuracy == null) coordinates else "$coordinates  $accuracy",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    // The side this corner leaves, in the same words the edit
+                    // form and the deed use — from this peg, this far, this
+                    // way, to the next one — but only when the reader asked
+                    // for the figures (Settings → Show side lengths). Off,
+                    // the list is the coordinates alone, for records read as
+                    // identity rather than measurement.
+                    if (showSideLengths) {
+                        PolygonMath.sideFrom(boundary, index)?.let { side ->
+                            Text(
+                                stringResource(
+                                    R.string.boundary_side_next,
+                                    side.toIndex + 1,
+                                    formatSideLength(side.lengthM),
+                                    formatBearing(side.bearingDeg),
+                                    cardinals[GeoUtils.cardinalIndex(side.bearingDeg)]
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
                 if (photoCount > 0) {
                     Icon(
                         Icons.Outlined.PhotoCamera,
@@ -846,3 +876,16 @@ private fun HistoryCard(history: List<com.landpoint.app.data.model.AuditEntry>, 
         }
     }
 }
+
+/**
+ * A side's length to one decimal, the way the edit form writes it — the two
+ * screens must agree, or the same side would read "12.5 m" in one place and
+ * "13 m" in another.
+ */
+private fun formatSideLength(metres: Double): String = "%.1f".format(java.util.Locale.getDefault(), metres)
+
+/**
+ * A side's bearing to whole degrees, zero-padded to three, the way a survey
+ * letter states it.
+ */
+private fun formatBearing(degrees: Double): String = "%03d".format(java.util.Locale.getDefault(), degrees.roundToInt() % 360)

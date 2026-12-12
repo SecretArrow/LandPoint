@@ -81,7 +81,11 @@ jobs:
     # workflow_dispatch carries no diff to filter on, so it always runs.
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.src == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # Forty minutes killed two record runs at exactly 40:00 on 2026-12-12: a
+    # record on a cold runner re-runs the whole Robolectric suite with image
+    # writing and cannot fit the old budget. Verify on a warm cache is ~8 min;
+    # the budget exists for the record path, so give it room.
+    timeout-minutes: 90
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

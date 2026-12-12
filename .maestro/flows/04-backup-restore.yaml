@@ -31,6 +31,16 @@ tags:
 
 # --- Make an encrypted backup -------------------------------------------
 - tapOn: '^(Settings|Pengaturan)$'
+# The Add speed-dial is a global FAB whose expanded state once survived tab
+# switches (see the key(currentRoute) fix in LandPointNavHost). If it is
+# somehow expanded here, its close button sits exactly over the backup rows
+# and swallows the taps below — the app closes the dial on back press
+# (BackHandler in AddSpeedDial), so dismiss it before touching anything.
+- runFlow:
+    when:
+      visible: '^(Type coordinates|Ketik koordinat)$'
+    commands:
+      - pressKey: BACK
 # The backup section sits below the language and appearance cards — scroll
 # to the header instead of asserting on it from the top of the screen.
 # (ADR-013 dropped "and export" from the title; the formats moved to Reports.)
@@ -44,7 +54,37 @@ tags:
       text: '^(Full backup \(with photos\)|Cadangan lengkap \(dengan foto\))$'
     direction: DOWN
     timeout: 20000
+# The scroll above can land the row under the (collapsed) dial's centre slot
+# or an expanded dial can reappear mid-flow; dismiss again if it did.
+- runFlow:
+    when:
+      visible: '^(Type coordinates|Ketik koordinat)$'
+    commands:
+      - pressKey: BACK
+      - scrollUntilVisible:
+          element:
+            text: '^(Full backup \(with photos\)|Cadangan lengkap \(dengan foto\))$'
+          direction: DOWN
+          timeout: 20000
 - tapOn: '^(Full backup \(with photos\)|Cadangan lengkap \(dengan foto\))$'
+# If the tap landed on the collapsed dial's centre slot instead of the row,
+# the dial opens and no dialog appears: close it, move the row out from
+# under the dial, re-find it and tap again.
+- runFlow:
+    when:
+      visible: '^(Type coordinates|Ketik koordinat)$'
+    commands:
+      - pressKey: BACK
+      - swipe:
+          start: '50%, 55%'
+          end: '50%, 35%'
+          duration: 400
+      - scrollUntilVisible:
+          element:
+            text: '^(Full backup \(with photos\)|Cadangan lengkap \(dengan foto\))$'
+          direction: DOWN
+          timeout: 20000
+      - tapOn: '^(Full backup \(with photos\)|Cadangan lengkap \(dengan foto\))$'
 
 # Passphrase dialog: type the passphrase twice, then confirm.
 - tapOn: '^(Password|Sandi)$'

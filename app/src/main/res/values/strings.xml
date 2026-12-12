@@ -544,6 +544,8 @@
 
     <string name="units_metric">Metric (m, km)</string>
     <string name="units_imperial">Imperial (ft, mi)</string>
+    <string name="settings_show_side_lengths">Show side lengths</string>
+    <string name="settings_show_side_lengths_hint">Label every side of a boundary with its length in metres — on the map's boundary lines and in the record's corner list.</string>
 
     <string name="coord_format_decimal">Decimal degrees (-6.914744, 107.609810)</string>
     <string name="coord_format_dms">Degrees, minutes, seconds (6°54\'53\"S)</string>

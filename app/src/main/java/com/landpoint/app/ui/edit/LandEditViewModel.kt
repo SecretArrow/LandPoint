@@ -121,6 +121,12 @@ data class LandEditUiState(
     val dms: Boolean = false,
     /** Distance unit for the walk readout, from the same setting the list uses. */
     val units: SettingsRepository.Units = SettingsRepository.Units.METRIC,
+    /**
+     * Whether the corner list carries each side's length and bearing — the
+     * stored preference, so the form shows the figures exactly when every
+     * other surface does.
+     */
+    val showSideLengths: Boolean = true,
     val boundary: List<GeoPoint> = emptyList(),
     /**
      * Stable id per corner in [boundary], same order and size. Generated on
@@ -405,6 +411,11 @@ class LandEditViewModel @Inject constructor(
         viewModelScope.launch {
             settings.units.collect { units ->
                 _uiState.update { it.copy(units = units) }
+            }
+        }
+        viewModelScope.launch {
+            settings.showSideLengths.collect { sides ->
+                _uiState.update { it.copy(showSideLengths = sides) }
             }
         }
         viewModelScope.launch {

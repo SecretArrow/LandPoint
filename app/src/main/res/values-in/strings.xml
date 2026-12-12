@@ -527,6 +527,8 @@
 
     <string name="units_metric">Metrik (m, km)</string>
     <string name="units_imperial">Imperial (kaki, mil)</string>
+    <string name="settings_show_side_lengths">Tampilkan panjang sisi</string>
+    <string name="settings_show_side_lengths_hint">Tulis panjang setiap sisi batas dalam meter — pada garis batas di peta dan di daftar sudut catatan.</string>
 
     <string name="coord_format_decimal">Derajat desimal (-6.914744, 107.609810)</string>
     <string name="coord_format_dms">Derajat, menit, detik (6°54\'53\"S)</string>

@@ -175,6 +175,11 @@ fun MapScreen(
             pins = pins,
             fix = fix,
             contentDescription = mapDescription,
+            // The stored side-length preference: every boundary on the tab
+            // carries its figures when they are asked for, and none does when
+            // they are not — many plots at once is the case the off switch
+            // was asked for.
+            showEdgeLabels = prefs.showSideLengths,
             // A plot is reachable by its pin and by its outline, and both open the
             // record: the pin is the smaller target but the only one a plot without
             // a mapped boundary has.

@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -118,7 +119,16 @@ fun LandPointNavHost(openAddOnStart: Boolean = false) {
         floatingActionButtonPosition = FabPosition.Center,
         floatingActionButton = {
             if (barAtBottom) {
-                AddSpeedDial(onAdd = { navController.navigate(Routes.NEW) })
+                // Keyed on the route so an expanded dial collapses when the
+                // user switches tab: the dial lives in this app-level Scaffold
+                // and its expanded state would otherwise follow the user onto
+                // a screen that never opened it, where its open rows sit on
+                // top of that screen's content and swallow taps meant for it
+                // (observed on a 320x640 emulator: Settings' backup button
+                // under the dial's close button, CI e2e 2026-12-12).
+                key(currentRoute) {
+                    AddSpeedDial(onAdd = { navController.navigate(Routes.NEW) })
+                }
             }
         },
         bottomBar = {
@@ -171,13 +181,17 @@ fun LandPointNavHost(openAddOnStart: Boolean = false) {
                     // a tablet's thumb is not. Icon-only entries here: labelled
                     // pills would widen the whole side column and squeeze the
                     // content beside it (AddSpeedDial explains the trade).
-                    AddSpeedDial(
-                        onAdd = { navController.navigate(Routes.NEW) },
-                        iconOnly = true,
-                        modifier = Modifier
-                            .padding(bottom = Spacing.fab)
-                            .navigationBarsPadding()
-                    )
+                    // Keyed on the route for the same reason as the bottom-bar
+                    // dial above: an expanded dial must not survive a switch.
+                    key(currentRoute) {
+                        AddSpeedDial(
+                            onAdd = { navController.navigate(Routes.NEW) },
+                            iconOnly = true,
+                            modifier = Modifier
+                                .padding(bottom = Spacing.fab)
+                                .navigationBarsPadding()
+                        )
+                    }
                 }
             }
 

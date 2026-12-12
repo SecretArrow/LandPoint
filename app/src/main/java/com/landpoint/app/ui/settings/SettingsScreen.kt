@@ -173,7 +173,15 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(horizontal = 16.dp)
+                .padding(top = 16.dp)
+                // The same 96dp clearance the Parcels list uses: the central
+                // Add speed-dial floats over this screen's lower rows, and
+                // without it the backup buttons cannot be scrolled out from
+                // beneath the dial — its centre slot sits exactly on them on
+                // a phone-sized screen (320x640: the dial covered "Full
+                // backup" entirely; e2e and human taps both hit the dial).
+                .padding(bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             if (state.isBusy) {

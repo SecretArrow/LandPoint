@@ -41,8 +41,9 @@ tags:
     commands:
       - tapOn: '^(Skip|Lewati)$'
 
-# The central Add speed-dial above the bottom bar is now the one Add entry in
-# the app (ADR-002, replacing the screens' own FABs). Open it, then pick
+# The Add speed-dial above the bottom bar (Parcels tab only, docked
+# bottom-end — ADR-002 as amended 2026-12-24) is the one Add entry the list
+# offers. Open it, then pick
 # "Type coordinates": every dial entry opens the same editor, and this flow's
 # scenario is the typed-survey-letter path, so the entry name is the honest
 # label even though the destination is the editor for all four.

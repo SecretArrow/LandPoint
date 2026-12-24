@@ -47,14 +47,16 @@ Keep Kotlin + Compose + Material 3. The redesign is delivered as Compose code on
 
 The app today (`app/src/main/java/com/landpoint/app/ui/LandPointNavHost.kt`) uses Compose Navigation with five tabs — `HOME`, `MAP`, `LANDS`, `OWNERS`, `REPORTS` — and a bottom bar on phones that becomes a `NavigationRail` from 600dp (see `WindowLayout.kt`). From 840dp the land list keeps its detail beside it (`LandListDetailPane`).
 
-The redesign collapses Home and Reports into the other tabs: Home's content (parcel count, recent activity) moves to a header on the Parcels tab; Reports moves into the Tools tab as one of its cards. This leaves four top-level destinations with one clear primary action — Add — which the design system calls out as the central speed-dial (see `docs/DESIGN_SYSTEM.md` §6.1).
+The redesign collapses Home and Reports into the other tabs: Home's content (parcel count, recent activity) moves to a header on the Parcels tab; Reports moves into the Tools tab as one of its cards. This leaves four top-level destinations with one clear primary action — Add — which the design system calls out as the speed-dial (see `docs/DESIGN_SYSTEM.md` §6.1).
 
 ### Decision
 
-- **Phone (compact width, < 600dp).** Bottom bar with four tabs: **Map · Parcels · Tools · Settings**. A central Add speed-dial sits above the bar; expanding it offers "GPS point / Walk boundary / Type coordinates / Tap map".
-- **Tablet (medium width, ≥ 600dp).** Same four destinations in a `NavigationRail`. The Add speed-dial docks at the bottom of the rail.
+- **Phone (compact width, < 600dp).** Bottom bar with four tabs: **Map · Parcels · Tools · Settings**. An Add speed-dial sits above the bar, docked bottom-end (right), on the Parcels tab only; expanding it offers "GPS point / Walk boundary / Type coordinates / Tap map".
+- **Tablet (medium width, ≥ 600dp).** Same four destinations in a `NavigationRail`. The Add speed-dial docks at the bottom of the rail, likewise on the Parcels tab only.
 - **Two-pane (expanded width, ≥ 840dp).** List-detail on the Parcels tab; the Map tab keeps the map full-bleed with a floating tools panel beside it.
 - **System-follow by default** for navigation bar/rail styling (already handled by `WindowCompat` in `Theme.kt`).
+
+> **Amended 2026-12-24 (owner request).** The dial started as a centred, every-tab entry — "the one Add entry in the app". The owner narrowed it to the Parcels tab and to the bottom-end position: adding a parcel is a Parcels-tab action, and on the other tabs the dial only covered content the screen never asked for. Map, Tools and Settings no longer compose it; the owners screen (a pushed destination, not a tab) keeps its own FAB.
 
 ### Consequences
 

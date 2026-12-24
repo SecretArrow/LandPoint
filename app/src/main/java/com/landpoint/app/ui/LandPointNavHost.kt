@@ -102,6 +102,10 @@ fun LandPointNavHost(openAddOnStart: Boolean = false) {
     val currentRoute = navController.currentBackStackEntryAsState()
         .value?.destination?.route
     val onTab = Tab.entries.any { it.route == currentRoute }
+    // The Add speed-dial belongs to the Parcels tab alone (owner request,
+    // 2026-12-24): adding a parcel is a list-and-map-of-parcels action, and on
+    // the other tabs the dial only covered content the screen never asked for.
+    val onParcelsTab = currentRoute == Routes.LIST
 
     // Width decides where the destinations live and whether a record can sit
     // beside the list; see WindowLayout for the two thresholds and why they
@@ -112,13 +116,14 @@ fun LandPointNavHost(openAddOnStart: Boolean = false) {
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        // The central Add speed-dial is the one Add entry in the app (ADR-002,
-        // DESIGN_SYSTEM.md §6.1): one tap from any tab, where the old screens
-        // each carried their own FAB. Centre, because it belongs to the whole
-        // app rather than to the list; the tabs sit either side of it.
-        floatingActionButtonPosition = FabPosition.Center,
+        // The Add speed-dial is the one Add entry on the Parcels tab (ADR-002,
+        // DESIGN_SYSTEM.md §6.1, as amended 2026-12-24): docked bottom-end — the
+        // thumb's corner — and shown nowhere else, so Map, Tools and Settings
+        // keep their full canvas. The other screens that still add records
+        // (owners) carry their own FAB on their own pushed screen.
+        floatingActionButtonPosition = FabPosition.End,
         floatingActionButton = {
-            if (barAtBottom) {
+            if (barAtBottom && onParcelsTab) {
                 // Keyed on the route so an expanded dial collapses when the
                 // user switches tab: the dial lives in this app-level Scaffold
                 // and its expanded state would otherwise follow the user onto
@@ -181,16 +186,19 @@ fun LandPointNavHost(openAddOnStart: Boolean = false) {
                     // a tablet's thumb is not. Icon-only entries here: labelled
                     // pills would widen the whole side column and squeeze the
                     // content beside it (AddSpeedDial explains the trade).
+                    // Parcels-tab only, like its bottom-bar sibling above.
                     // Keyed on the route for the same reason as the bottom-bar
                     // dial above: an expanded dial must not survive a switch.
-                    key(currentRoute) {
-                        AddSpeedDial(
-                            onAdd = { navController.navigate(Routes.NEW) },
-                            iconOnly = true,
-                            modifier = Modifier
-                                .padding(bottom = Spacing.fab)
-                                .navigationBarsPadding()
-                        )
+                    if (onParcelsTab) {
+                        key(currentRoute) {
+                            AddSpeedDial(
+                                onAdd = { navController.navigate(Routes.NEW) },
+                                iconOnly = true,
+                                modifier = Modifier
+                                    .padding(bottom = Spacing.fab)
+                                    .navigationBarsPadding()
+                            )
+                        }
                     }
                 }
             }

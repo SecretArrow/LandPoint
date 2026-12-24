@@ -29,9 +29,9 @@ tags:
       - tapOn: '^(Skip|Lewati)$'
 
 # --- Record one parcel, typed coordinates only (no corners needed) --------
-# The list's own FAB is gone: the central Add speed-dial above the bottom bar
-# is the one Add entry (ADR-002). Open it, then "Type coordinates" — every
-# dial entry lands in the same editor.
+# The list's own FAB is gone: the Add speed-dial above the bottom bar
+# (docked bottom-end, ADR-002 as amended) is the one Add entry. Open it, then
+# "Type coordinates" — every dial entry lands in the same editor.
 - tapOn: '^(Parcels|Bidang)$'
 - extendedWaitUntil:
     visible: '^(Add parcel|Tambah bidang)$'

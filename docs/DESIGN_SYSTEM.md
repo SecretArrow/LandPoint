@@ -120,7 +120,7 @@ A `displayLarge` and `displayMedium` are **to add** for the Phase 2 parcel-previ
 | `large` | 20 | Hero cards, FAB-adjacent surfaces |
 | `extraLarge` | 28 | Bottom-sheet handle area, large dialogs |
 
-Pill buttons (radius = half height) are **to add** as `Shapes.Pill = RoundedCornerShape(50)`, used for the central Add speed-dial chip and the floating map toolbar's segmented control. The redesign's card radius stays in the 12–20dp range as specified; `extraLarge` (28) is reserved for sheets.
+Pill buttons (radius = half height) are **to add** as `Shapes.Pill = RoundedCornerShape(50)`, used for the Add speed-dial chip and the floating map toolbar's segmented control. The redesign's card radius stays in the 12–20dp range as specified; `extraLarge` (28) is reserved for sheets.
 
 ### 2.5 Elevation / shadow
 
@@ -132,7 +132,7 @@ Material 3 tonal elevation is used, not shadows, except on map overlays where a 
 | `E1` | 1 | none | Cards on a card |
 | `E2` | 3 | none | Bottom sheet (resting) |
 | `E3` | 6 | `0 1 3 0 black/20` | Floating map toolbar |
-| `E4` | 8 | `0 4 8 0 black/24` | FAB, central Add speed-dial |
+| `E4` | 8 | `0 4 8 0 black/24` | FAB, Add speed-dial |
 | `E5` | 12 | `0 8 12 0 black/26` | Dragged corner handle, modal bottom sheet (active) |
 
 Map markers and corner handles use `E5` shadow + a white ring so they remain visible against satellite imagery and contour lines.
@@ -253,7 +253,7 @@ Everything below is built on Material 3 components from `androidx.compose.materi
 | Text button | **defined** (M3 `TextButton`) | Use for "skip" / "undo" in snackbars |
 | Icon button | **defined** (M3 `IconButton`) | 48dp touch target, 24dp icon |
 | FAB | **defined** (M3 `FloatingActionButton`, `ExtendedFloatingActionButton`) | Used by `HomeScreen` and `LandListScreen` |
-| Speed-dial | **to add** | Central Add button that expands to "GPS point / Walk boundary / Type coordinates / Tap map". Replaces the single FAB on the Map tab. `app/src/main/java/com/landpoint/app/ui/components/AddSpeedDial.kt` |
+| Speed-dial | **defined** (M3 `FloatingActionButton` + pill menu) | Add button on the Parcels tab, docked bottom-end (right), that expands to "GPS point / Walk boundary / Type coordinates / Tap map". Shown on the Parcels tab only — other tabs keep their full canvas (amended 2026-12-24, owner request). `app/src/main/java/com/landpoint/app/ui/components/AddSpeedDial.kt` |
 
 ### 6.2 Chips & selection
 

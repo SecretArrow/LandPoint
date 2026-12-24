@@ -61,10 +61,13 @@ private val addActions = listOf(
 )
 
 /**
- * The central Add speed-dial (docs/DECISIONS.md ADR-002, docs/DESIGN_SYSTEM.md
- * §6.1, §2.5 E4).
+ * The Add speed-dial (docs/DECISIONS.md ADR-002, docs/DESIGN_SYSTEM.md
+ * §6.1, §2.5 E4 — amended 2026-12-24 at the owner's request).
  *
- * It sits above the bottom bar, centred between the four tabs, and expands
+ * It sits above the bottom bar, docked at the bottom-end (the right corner in
+ * the app's left-to-right languages), and is composed on the Parcels tab
+ * only — the host Scaffold in LandPointNavHost owns that visibility, so this
+ * component stays position-agnostic and testable in isolation. It expands
  * into the four ways a parcel starts. Every entry opens the same editor the
  * old single FAB opened — the editor auto-captures a GPS fix on open and its
  * corner picker owns the source choice from there — so the dial is a menu of
